@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { GUIDES } from "@/app/costs/guides";
 
 const SITE = "https://www.renoready.com.au";
 
@@ -13,6 +14,7 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
   { path: "/guide",        priority: 0.7, changeFrequency: "monthly" },
   { path: "/gallery",      priority: 0.7, changeFrequency: "monthly" },
   { path: "/hidden-costs", priority: 0.7, changeFrequency: "monthly" },
+  ...GUIDES.map((g) => ({ path: `/costs/${g.slug}`, priority: 0.7, changeFrequency: "monthly" as const })),
   { path: "/terms",        priority: 0.2, changeFrequency: "yearly" },
   { path: "/privacy",      priority: 0.2, changeFrequency: "yearly" },
 ];

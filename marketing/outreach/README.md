@@ -53,3 +53,20 @@ Braiden approved trying this on about 5 of the most promising businesses.
 - One-to-one only. Never publish their photo or use it anywhere else.
 - Short email: "I ran one of your before photos through Reno Ready. Here's what your client would have seen at the quote:" then the image, then the "try it on your next quote" line and the /b/<code> link.
 - Compare replies and /b/ clicks with v2 (template v2, batches 5–7).
+
+## Template v4 (from batch 8): short, with a yes/no question
+After ~25 businesses with v1/v2: about 12% clicked, nobody replied. Interest is there, but "send me a photo" is too much effort for a first reply. v4 is about 4 lines and ends with a question that takes one word to answer.
+- Subject: "Quick mock-up for {Business}?" (or keep "Clients going quiet after the quote?")
+- Body:
+  > Hi {Name / there},
+  >
+  > {One line about the business.} I built Reno Ready: you upload a photo of the room, pick the finishes, and the client sees their own room renovated in seconds, with an itemised estimate.
+  >
+  > Here's a real one: {inline proof-bathroom.jpg}
+  >
+  > **Worth a look for your next quote?** www.renoready.com.au/b/{code}
+  >
+  > Cheers, Braiden
+  > Not for you? Just reply "no thanks" and I won't email again.
+- Follow-up after 4 days: "Want me to mock up one of your current quotes, free? Just reply yes and I'll tell you what to send." Plus the founder line ($29 a month instead of $49, kept for as long as they stay on).
+- Anyone who clicks: they get the v3 "your own job, mocked up" email instead of the standard follow-up, and Braiden calls them if their number is listed.

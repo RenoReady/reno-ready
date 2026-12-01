@@ -15,7 +15,7 @@
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
-import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, groupPeople, type FunnelEvent, type FunnelStep, type Person } from "@/lib/funnel";
+import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, groupPeople, stopReasons, type FunnelEvent, type FunnelStep, type Person } from "@/lib/funnel";
 import { moneySnapshot, type MoneySnapshot } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
 
@@ -63,6 +63,8 @@ export interface HealthSummary {
   sources: { source: string; people: number }[];
   /** Outreach email links clicked in the last 7 days, by business */
   outreach: { source: string; people: number }[];
+  /** Why people who added a photo in the last 24 hours didn't get a preview */
+  stopped: { reason: string; people: number }[];
   money: MoneySnapshot | { error: string };
   /** People who had their design emailed to them ("Email it to me"), last 24 hours */
   emailLeads: { email: string; room: string | null; estimate: string | null; source?: string | null }[];
@@ -163,6 +165,7 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
     visitTimes: byTimeOfDay(people.map((p) => p.first)),
     signupTimes: byTimeOfDay(newUsers.map((u) => u.created_at)),
     avg7, sources: countSources(people).slice(0, 6), outreach,
+    stopped: stopReasons(people),
     money: await moneySnapshot(ADMIN_EMAIL, now - DAY),
     emailLeads: await recentEmailLeads(since),
   };
@@ -231,6 +234,7 @@ export function healthEmail(h: HealthSummary) {
     ${h.failures.length ? `<p style="margin:10px 0 0;font-size:12px;color:#B42318;">Errors: ${h.failures.map(esc).join(" · ")}</p>` : ""}
     <p style="margin:20px 0 6px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6B7480;">How far people got</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${funnelRows}</table>
+    ${h.stopped.length ? `${heading("Why people stopped (added a photo, no preview)")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.stopped.map((r) => row(esc(r.reason), r.people)).join("")}</table>` : ""}
     ${heading("Where visitors came from")}
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${sourceRows}</table>
     ${h.outreach.length ? `${heading("Outreach email clicks (last 7 days)")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${outreachRows}</table>` : ""}
@@ -251,6 +255,7 @@ export function healthEmail(h: HealthSummary) {
     ...(h.emailLeads.length ? [`New email leads (${h.emailLeads.length}):`, ...h.emailLeads.map((l) => `  ${l.email} (${leadLabel(l)})`), ""] : []),
     "error" in h.money ? `Stripe: ${h.money.error}`
       : `Money: ${h.money.newPayments} new payments (${formatAUD(h.money.newRevenue / 100)}) · ${h.money.active} active subscriptions · MRR ${formatAUD(h.money.mrr / 100)} · ${h.money.cancelled} cancelled`, "",
+    ...(h.stopped.length ? ["Why people stopped (added a photo, no preview):", ...h.stopped.map((r) => `  ${r.reason}: ${r.people}`), ""] : []),
     "Where visitors came from:", ...h.sources.map((r) => `  ${r.source}: ${r.people}`),
     ...(h.outreach.length ? ["Outreach email clicks (last 7 days):", ...h.outreach.map((r) => `  ${r.source}: ${r.people}`)] : []), "",
     "When they came (Brisbane time): visitors / sign-ups",

@@ -41,7 +41,7 @@ import PhotoSend from "@/components/builder/PhotoSend";
 import HygieneAdvisoryModal from "@/components/ui/HygieneAdvisoryModal";
 import StyleLibrary from "@/components/ui/StyleLibrary";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
-import { isDesignStyle } from "@/lib/designStyles";
+import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
 import { StylePicker } from "@/components/builder/SurfacePicker";
 import { type ZoneId } from "@/components/ui/ZoneSwapOverlay";
 import BrushMask, { BRUSH_SIZES, type BrushMaskHandle, type BrushSize } from "@/components/builder/BrushMask";
@@ -70,6 +70,9 @@ import {
   calcKitchenCost,
   calcBedroomCost,
 } from "@/lib/roomTypes";
+
+/** The style new photos start on (popular and neutral; no luxury premium) */
+const DEFAULT_STYLE: DesignStyleId = "warm-minimalist";
 
 /** One tile in the Pro variations strip: take `root` (A–D), and `edit` 0 for the original or 1, 2… for edits of it */
 type Variation = { status: "pending" | "done" | "failed"; url?: string; root: number; edit: number };
@@ -2038,6 +2041,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
 
   // ── Shared Step 2 controls ──
   const hasPreview = !!generatedImageUrl || genHistory.length > 0;
+  const activeStyle = roomType === "kitchen" ? kitchenSelections.designStyle : roomType === "bedroom" ? bedroomSelections.designStyle : designStyle;
   const reachable  = roomPhotoUrl ? (hasPreview ? 2 : 1) : 0;
 
   // ── Why people stop: when the tab is hidden or closed with a photo in but no
@@ -2045,6 +2049,23 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // Sent once per distinct place per tab; the report uses each person's last one.
   const photoAtRef = useRef<number | null>(null);
   const changedRef = useRef(false);
+  /** set while we pick the starting style ourselves, so it doesn't count as their choice */
+  const autoPickRef = useRef(false);
+
+  // Start every new photo on a style, so Generate gives a good result straight away
+  // and choosing finishes is optional. Their own (or a saved) style is never replaced.
+  useEffect(() => {
+    if (!roomPhotoUrl) return;
+    const st = useBuilderStore.getState();
+    const current = st.roomType === "kitchen" ? st.kitchenSelections.designStyle
+      : st.roomType === "bedroom" ? st.bedroomSelections.designStyle : st.designStyle;
+    if (current || st.generatedImageUrl) return;
+    autoPickRef.current = true;
+    if (st.roomType === "kitchen") setKitchenSelections({ designStyle: DEFAULT_STYLE });
+    else if (st.roomType === "bedroom") setBedroomSelections({ designStyle: DEFAULT_STYLE });
+    else setDesignStyle(DEFAULT_STYLE);
+    autoPickRef.current = false;
+  }, [roomPhotoUrl, setKitchenSelections, setBedroomSelections, setDesignStyle]);
   useEffect(() => {
     if (!roomPhotoUrl) { photoAtRef.current = null; changedRef.current = false; return; }
     if (photoAtRef.current === null) photoAtRef.current = Date.now();
@@ -2052,7 +2073,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // any finish or option picked after the photo went in
   useEffect(() => useBuilderStore.subscribe((now, before) => {
     if (!now.roomPhotoUrl || now.roomPhotoUrl !== before.roomPhotoUrl) return;
-    if (now.generatedImageUrl !== before.generatedImageUrl) return;
+    if (now.generatedImageUrl !== before.generatedImageUrl || autoPickRef.current) return;
     changedRef.current = true;
   }), []);
   const leftRef = useRef<() => string | null>(() => null);
@@ -2141,6 +2162,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     </button>
   );
 
+  const generateHint = !isGenerating && (
+    <p className="text-center text-xs text-charcoal/45">{sampleIsExample ? "Shows instantly" : "Usually takes 20–30 seconds"}</p>
+  );
   const generateButton = (
     <Button variant="primary" size="lg" fullWidth onClick={handleGenerate} disabled={isGenerating} className="group min-h-[56px] text-base">
       {isGenerating
@@ -2244,6 +2268,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 ) : <EstimateLocked />}
                 {freeCounter}
                 {generateButton}
+                {generateHint}
                 {variationsButton}
               </div>
             </aside>
@@ -2262,6 +2287,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       <Camera size={15} /> Use my own photo
                     </button>
                   </div>
+                )}
+                {!hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
+                  <p className="mb-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
+                    <span className="font-bold">Ready to go</span> with {DESIGN_STYLES[DEFAULT_STYLE].name}.
+                    Change anything you like, or hit <span className="font-bold">Generate</span> now.
+                  </p>
                 )}
                 {roomType === "bathroom" && (
                   <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle} />
@@ -2783,7 +2814,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   : setCustomNote(note)}
               />
 
-              <div className="hidden lg:block">{generateButton}</div>
+              <div className="hidden lg:flex flex-col gap-2">{generateButton}{generateHint}</div>
             </div>
 
             {/* Phones: the generate button is always one thumb away */}
@@ -2791,7 +2822,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               <div className="flex items-center justify-between gap-3 pb-2 text-xs">
                 {hasPreview
                   ? <span className="font-semibold text-charcoal/55">Estimate <span className="font-bold text-charcoal tabular-nums">{liveEstimate}</span></span>
-                  : <span className="font-semibold text-charcoal/55">Generate to unlock your cost estimate</span>}
+                  : <span className="font-semibold text-charcoal/55">{sampleIsExample ? "Generate to see the example" : "Takes 20–30 seconds"}</span>}
                 {freeLeftLabel && <span className="font-semibold text-charcoal/45">{freeLeftLabel}</span>}
               </div>
               {generateButton}

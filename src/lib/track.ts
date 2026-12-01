@@ -4,7 +4,7 @@
  * dashboard counts people, not clicks. Fire-and-forget: never throws, never waits.
  */
 
-export type ClientStep = "visit" | "room" | "photo" | "style" | "generate" | "signin_shown" | "paywall" | "checkout" | "postcode";
+export type ClientStep = "visit" | "room" | "photo" | "style" | "generate" | "signin_shown" | "paywall" | "checkout" | "postcode" | "left" | "example";
 
 export function track(step: ClientStep, data: { room?: string | null; detail?: string | null; postcode?: string; returning?: boolean } = {}): void {
   if (typeof window === "undefined") return;

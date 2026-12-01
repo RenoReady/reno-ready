@@ -20,12 +20,13 @@ export const FUNNEL_STEPS = [
   "visit", "room", "photo", "style", "generate", "signin_shown", "signed_in",
   "preview", "edit", "paywall", "checkout", "paid", "brief",
 ] as const;
-export const OTHER_STEPS = ["preview_failed", "postcode"] as const;
+export const OTHER_STEPS = ["preview_failed", "postcode", "blocked", "left", "example"] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number] | (typeof OTHER_STEPS)[number];
 
 /** Steps the browser may report through /api/track (the rest are server-side only) */
 export const CLIENT_STEPS: ReadonlySet<FunnelStep> = new Set<FunnelStep>([
   "visit", "room", "photo", "style", "generate", "signin_shown", "paywall", "checkout", "postcode",
+  "left", "example",
 ]);
 
 export const STEP_LABEL: Record<FunnelStep, string> = {
@@ -34,6 +35,7 @@ export const STEP_LABEL: Record<FunnelStep, string> = {
   preview: "Got a preview", edit: "Made an edit", paywall: "Saw an upgrade offer",
   checkout: "Started checkout", paid: "Paid", brief: "Sent a builder brief",
   preview_failed: "Preview failed", postcode: "Gave a postcode",
+  blocked: "Stopped by a limit", left: "Left the design tool", example: "Saw the sample's example",
 };
 
 const ROOMS = new Set(["bathroom", "kitchen", "bedroom"]);
@@ -162,4 +164,43 @@ export function groupPeople(events: FunnelEvent[], exclude: string[] = []): Pers
 export function furthestStep(p: Person): FunnelStep | null {
   for (let i = FUNNEL_STEPS.length - 1; i >= 0; i--) if (p.steps.has(FUNNEL_STEPS[i])) return FUNNEL_STEPS[i];
   return null;
+}
+
+/**
+ * Why people who added a photo never got a preview: one reason per person,
+ * most specific first (a limit, a failed preview, where they left the tool,
+ * then the furthest step they reached). For the reports' "Why people stopped".
+ */
+export function stopReasons(people: Person[]): { reason: string; people: number }[] {
+  const counts = new Map<string, number>();
+  for (const p of people) {
+    if (!p.steps.has("photo") || p.steps.has("preview")) continue;
+    const last = (step: FunnelStep) => [...p.events].reverse().find((e) => e.step === step);
+    const sample = p.events.some((e) => e.step === "photo" && e.detail === "sample") && !p.events.some((e) => e.step === "photo" && e.detail !== "sample");
+    const blocked = last("blocked"), failed = last("preview_failed"), left = last("left");
+    const reason =
+      blocked             ? `Stopped by a limit: ${limitLabel(blocked.detail)}` :
+      failed              ? "Their preview failed" :
+      left?.detail        ? `Left ${left.detail.split(" · ")[0]}` :
+      p.steps.has("example") ? "Left after the sample's example result" :
+      p.steps.has("generate") ? "Clicked Generate, then nothing recorded" :
+      p.steps.has("style")    ? "Chose a style, didn't click Generate" :
+                                "Left after adding a photo (no detail recorded)";
+    const key = `${reason}${sample ? " [sample photo]" : ""}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].map(([reason, n]) => ({ reason, people: n })).sort((a, b) => b.people - a.people);
+}
+
+const LIMITS: Record<string, string> = {
+  used: "already had their free preview (signed out)",
+  visitor_limit: "3 free tries for the day used (signed out)",
+  connection_limit: "free tries from their network used (signed out)",
+  daily_cap: "the site's daily free-preview cap was hit",
+  unavailable: "the free-preview check was down",
+  no_visitor: "cookies blocked, so no free preview",
+};
+function limitLabel(detail: string | null): string {
+  const d = (detail ?? "").replace(/^signed out: /, "");
+  return LIMITS[d] ?? d;
 }

@@ -13,7 +13,7 @@
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
-import { fetchEvents, groupPeople, type FunnelEvent, type Person } from "@/lib/funnel";
+import { fetchEvents, groupPeople, stopReasons, type FunnelEvent, type Person } from "@/lib/funnel";
 import { moneySnapshot, periodRevenue } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
 
@@ -61,7 +61,9 @@ export function periodsDue(now = Date.now()): PeriodKind[] {
 }
 
 interface Stats {
-  visitors: number; openedTool: number; addedPhoto: number; previews: number; signups: number;
+  visitors: number; openedTool: number; addedPhoto: number; ownPhoto: number; triedSample: number;
+  choseStyle: number; clickedGenerate: number; sawExample: number; blocked: number; failed: number;
+  previews: number; signups: number; stopped: { reason: string; people: number }[];
   briefs: number; paidPeople: number; revenue: number | null; payments: number | null; emailLeads: number;
   sources: { source: string; people: number }[];
 }
@@ -85,6 +87,14 @@ async function statsFor(events: FunnelEvent[], users: { id: string; created_at: 
     visitors: people.length,
     openedTool: reached("room"),
     addedPhoto: reached("photo"),
+    ownPhoto: people.filter((p) => p.events.some((e) => e.step === "photo" && e.detail !== "sample")).length,
+    triedSample: people.filter((p) => p.events.some((e) => e.step === "photo" && e.detail === "sample")).length,
+    choseStyle: reached("style"),
+    clickedGenerate: reached("generate"),
+    sawExample: reached("example"),
+    blocked: reached("blocked"),
+    failed: reached("preview_failed"),
+    stopped: stopReasons(people),
     previews: kept.filter((e) => e.step === "preview").length,
     signups: users.filter((u) => { const t = Date.parse(u.created_at); return !exclude.includes(u.id) && t >= from && t < to; }).length,
     briefs: kept.filter((e) => e.step === "brief").length,
@@ -112,6 +122,13 @@ function section(p: Period, cur: Stats, prev: Stats, money: { active: number; mr
     ["Visitors", `${cur.visitors}`, `${prev.visitors}`, change(cur.visitors, prev.visitors)],
     ["Opened the design tool", `${cur.openedTool} (${pct(cur.openedTool, cur.visitors)})`, `${prev.openedTool}`, change(cur.openedTool, prev.openedTool)],
     ["Added a photo", `${cur.addedPhoto}`, `${prev.addedPhoto}`, change(cur.addedPhoto, prev.addedPhoto)],
+    ["· their own photo", `${cur.ownPhoto}`, `${prev.ownPhoto}`, change(cur.ownPhoto, prev.ownPhoto)],
+    ["· the sample photo", `${cur.triedSample}`, `${prev.triedSample}`, change(cur.triedSample, prev.triedSample)],
+    ["Chose a style", `${cur.choseStyle}`, `${prev.choseStyle}`, change(cur.choseStyle, prev.choseStyle)],
+    ["Clicked Generate", `${cur.clickedGenerate}`, `${prev.clickedGenerate}`, change(cur.clickedGenerate, prev.clickedGenerate)],
+    ["Saw the sample's example", `${cur.sawExample}`, `${prev.sawExample}`, change(cur.sawExample, prev.sawExample)],
+    ["Stopped by a limit", `${cur.blocked}`, `${prev.blocked}`, change(cur.blocked, prev.blocked)],
+    ["Preview failed", `${cur.failed}`, `${prev.failed}`, change(cur.failed, prev.failed)],
     ["Previews made", `${cur.previews}`, `${prev.previews}`, change(cur.previews, prev.previews)],
     ["Sign-ups", `${cur.signups}`, `${prev.signups}`, change(cur.signups, prev.signups)],
     ["Email leads", `${cur.emailLeads}`, `${prev.emailLeads}`, change(cur.emailLeads, prev.emailLeads)],
@@ -129,10 +146,14 @@ function section(p: Period, cur: Stats, prev: Stats, money: { active: number; mr
       ${rows.map(([l, a, b, c]) => `<tr>${td(esc(l), "color:#3E4A57;")}${td(esc(a), "text-align:right;font-weight:700;color:#2C3E50;")}${td(esc(b), "text-align:right;color:#6B7480;")}${td(c, "text-align:right;width:56px;")}</tr>`).join("")}
     </table>
     ${money ? `<p style="margin:8px 0 0;font-size:13px;color:#3E4A57;">Now: <strong>${money.active}</strong> active subscription${money.active === 1 ? "" : "s"} · <strong>${formatAUD(money.mrr / 100)}</strong> monthly recurring revenue</p>` : ""}
+    <p style="margin:10px 0 4px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6B7480;">Why people stopped (added a photo, no preview)</p>
+    <p style="margin:0;font-size:13px;color:#3E4A57;">${cur.stopped.length ? cur.stopped.map((r) => `${esc(r.reason)}: <strong>${r.people}</strong>`).join("<br>") : "Nobody: everyone who added a photo got a preview"}</p>
     <p style="margin:10px 0 4px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6B7480;">Where visitors came from</p>
     <p style="margin:0;font-size:13px;color:#3E4A57;">${cur.sources.length ? cur.sources.map((s) => `${esc(s.source)} ${s.people}`).join(" · ") : "No visitors"}</p>`;
   const text = [`${title} (vs ${p.prevLabel})`, ...rows.map(([l, a, b]) => `  ${l}: ${a} (was ${b})`),
     ...(money ? [`  Now: ${money.active} active subscriptions, MRR ${formatAUD(money.mrr / 100)}`] : []),
+    `  Why people stopped (added a photo, no preview):`,
+    ...(cur.stopped.length ? cur.stopped.map((r) => `    ${r.reason}: ${r.people}`) : ["    nobody"]),
     `  Sources: ${cur.sources.map((s) => `${s.source} ${s.people}`).join(", ") || "none"}`, ""].join("\n");
   return { html, text };
 }

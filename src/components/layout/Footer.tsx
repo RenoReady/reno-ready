@@ -24,6 +24,8 @@ const SITE = [
   { href: "/guide",        label: "Renovation Guide" },
   { href: "/gallery",      label: "Design Gallery" },
   { href: "/hidden-costs", label: "Hidden Costs" },
+  { href: "/costs/bathroom-renovation-brisbane", label: "Bathroom costs" },
+  { href: "/costs/kitchen-renovation-brisbane",  label: "Kitchen costs" },
   { href: "/privacy",      label: "Privacy" },
   { href: "/terms",        label: "Terms" },
 ];

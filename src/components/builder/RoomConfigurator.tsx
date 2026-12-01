@@ -1682,6 +1682,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     track("generate", { room: useBuilderStore.getState().roomType, ...(showExample && { detail: "sample example" }) });
     // Signed out, the sample room shows its ready-made result: instant, free, and their free preview is kept for their own photo
     if (showExample) {
+      track("example", { room: useBuilderStore.getState().roomType });
       const url = SAMPLE_RESULTS[useBuilderStore.getState().roomType];
       setGeneratedImageUrl(url);
       setGenerateDescription(null);
@@ -2038,6 +2039,51 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // ── Shared Step 2 controls ──
   const hasPreview = !!generatedImageUrl || genHistory.length > 0;
   const reachable  = roomPhotoUrl ? (hasPreview ? 2 : 1) : 0;
+
+  // ── Why people stop: when the tab is hidden or closed with a photo in but no
+  // preview yet, report where they were (the funnel's "Left the design tool").
+  // Sent once per distinct place per tab; the report uses each person's last one.
+  const photoAtRef = useRef<number | null>(null);
+  const changedRef = useRef(false);
+  useEffect(() => {
+    if (!roomPhotoUrl) { photoAtRef.current = null; changedRef.current = false; return; }
+    if (photoAtRef.current === null) photoAtRef.current = Date.now();
+  }, [roomPhotoUrl]);
+  // any finish or option picked after the photo went in
+  useEffect(() => useBuilderStore.subscribe((now, before) => {
+    if (!now.roomPhotoUrl || now.roomPhotoUrl !== before.roomPhotoUrl) return;
+    if (now.generatedImageUrl !== before.generatedImageUrl) return;
+    changedRef.current = true;
+  }), []);
+  const leftRef = useRef<() => string | null>(() => null);
+  // kept current after each render, so the listener below reads the latest state
+  useEffect(() => { leftRef.current = () => {
+    if (!roomPhotoUrl || (hasPreview && !exampleShown)) return null;
+    const where =
+      isGenerating             ? "while the preview was generating" :
+      showAuthModal            ? "at the sign-in" :
+      paywall                  ? `at the upgrade offer (${paywall})` :
+      exampleShown             ? "after the sample's example result" :
+      generateError            ? `after an error: ${generateError.slice(0, 70)}` :
+      changedRef.current       ? "chose finishes, didn't click Generate" :
+                                 "after adding a photo, before choosing anything";
+    const mins = photoAtRef.current ? Math.max(0, Math.round((Date.now() - photoAtRef.current) / 60_000)) : 0;
+    return `${where} · ${usingSample ? "sample" : "own photo"} · ${mins < 1 ? "<1" : mins} min`;
+  }; });
+  useEffect(() => {
+    const send = () => {
+      const detail = leftRef.current();
+      if (detail) track("left", { room: useBuilderStore.getState().roomType, detail });
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") send(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", send);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", send);
+      send();   // moved to another page of the site
+    };
+  }, []);
 
   const liveEstimate = (() => {
     // project brief extras (plumbing moves, strip-out, asbestos) count in every room

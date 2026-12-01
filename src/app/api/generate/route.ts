@@ -406,6 +406,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
       // anything past the limits in anonPreviews.ts still ask them to sign in.
       const slot = body.mode !== "refine" && !body.variation ? await startAnonPreview(req, body.roomType) : null;
       if (!slot || !("id" in slot)) {
+        // why they couldn't have a free preview, for the funnel's "why people stopped"
+        await logEvent(req, { step: "blocked", room: body.roomType, detail: `signed out: ${slot && "reason" in slot ? slot.reason : body.mode === "refine" ? "edit needs sign-in" : "variations need sign-in"}` });
         return NextResponse.json({
           success:          false,
           upgrade_required: true,
@@ -431,6 +433,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
 
     // 4 variations at once is a Pro feature
     if (body.variation && !isProTier(allowance.tier)) {
+      await logEvent(req, { step: "blocked", userId: user.id, room: body.roomType, detail: `${allowance.tier}: variations are Pro` });
       return NextResponse.json({
         success: false, upgrade_required: true, reason: "pro_feature", tier: allowance.tier,
         error: "4 variations per click is part of Reno Ready Pro.",
@@ -439,6 +442,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
 
     if (!canUse(allowance, kind)) {
       const paid = hasPro;
+      await logEvent(req, { step: "blocked", userId: user.id, room: body.roomType, detail: `${allowance.tier}: ${kind === "edit" ? "edits used up" : "renders used up"}` });
       return NextResponse.json({
         success:          false,
         upgrade_required: true,

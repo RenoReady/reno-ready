@@ -2,7 +2,8 @@
 
 /**
  * Meta Pixel: measures the Facebook / Instagram ads (see src/lib/metaPixel.ts
- * for the events). Off until NEXT_PUBLIC_META_PIXEL_ID is set in Vercel.
+ * for the events). Pixel 2386808522074853 (Reno Ready Pixel, in the Reno Ready
+ * business portfolio); NEXT_PUBLIC_META_PIXEL_ID in Vercel overrides it.
  *
  * Like Clarity, it only runs on the live site and never on private pages
  * (admin, client share links, My Account). Listed in the privacy policy.
@@ -15,7 +16,8 @@ import { usePathname } from "next/navigation";
 import { pixel } from "@/lib/metaPixel";
 import { PLANS, FOUNDER_OFFER, type PlanKey } from "@/lib/plans";
 
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
+// public (it appears in the page for every visitor); the Vercel setting overrides it
+const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || "2386808522074853";
 const PRIVATE = ["/admin", "/s/", "/account"];
 
 export default function MetaPixel() {

@@ -70,3 +70,8 @@ After ~25 businesses with v1/v2: about 12% clicked, nobody replied. Interest is 
   > Not for you? Just reply "no thanks" and I won't email again.
 - Follow-up after 4 days: "Want me to mock up one of your current quotes, free? Just reply yes and I'll tell you what to send." Plus the founder line ($29 a month instead of $49, kept for as long as they stay on).
 - Anyone who clicks: they get the v3 "your own job, mocked up" email instead of the standard follow-up, and Braiden calls them if their number is listed.
+
+## Making mock-ups from Claude (scripts/reno-render.ts)
+The cloud environment has the Gemini key as GEMINI_API_KEY (added 5 Dec), so Claude can run a preview the same way the site's Generate does:
+`npx tsx --tsconfig tsconfig.json scripts/reno-render.ts --photo before.jpg --room bathroom --style warm-minimalist --note "..." --out after.jpg`
+Shrink the photo to about 1600px first. Each run uses Google AI credit, like one preview on the site.

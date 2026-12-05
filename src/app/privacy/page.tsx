@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const LAST_UPDATED = "19 November 2026";
+const LAST_UPDATED = "5 December 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -83,6 +83,7 @@ export default function PrivacyPage() {
               <><strong>Vercel</strong> — hosts the website.</>,
               <><strong>Resend</strong> — delivers emails, including builder enquiries.</>,
               <><strong>Microsoft Clarity</strong> — heatmaps and session recordings of how people use our public pages (see above). Microsoft&apos;s privacy statement applies to the data it collects.</>,
+              <><strong>Meta (Facebook and Instagram)</strong> — when we advertise on Facebook or Instagram, the Meta Pixel on our public pages tells Meta when someone who saw an ad opens the design tool, adds a photo, gets a preview or buys a plan, so we can measure our ads and show them to people likely to find Reno Ready useful. It doesn&apos;t receive your photos, designs or anything you type. Meta&apos;s privacy policy applies, and you can control ad personalisation in your Facebook or Instagram ad settings.</>,
             ]} />
             <p>
               <strong>Builders.</strong> When you submit a builder enquiry, your details and design brief are sent to
@@ -125,7 +126,8 @@ export default function PrivacyPage() {
               cookies of our own: one with a random ID so we can count visits and see how far people get in the
               design tool, and one that remembers which ad or website first brought you here. They&apos;re only used
               by Reno Ready. On our public pages, Microsoft Clarity also sets its own cookies to group the pages of one
-              visit together for heatmaps and recordings. We don&apos;t use advertising cookies.
+              visit together for heatmaps and recordings, and when we run Facebook or Instagram ads the Meta Pixel sets
+              Meta&apos;s advertising cookies to measure them (see &ldquo;Who we share it with&rdquo;).
             </p>
           </Section>
 

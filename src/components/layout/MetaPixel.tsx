@@ -1,0 +1,59 @@
+"use client";
+
+/**
+ * Meta Pixel: measures the Facebook / Instagram ads (see src/lib/metaPixel.ts
+ * for the events). Off until NEXT_PUBLIC_META_PIXEL_ID is set in Vercel.
+ *
+ * Like Clarity, it only runs on the live site and never on private pages
+ * (admin, client share links, My Account). Listed in the privacy policy.
+ *
+ * Also sends Purchase once when Stripe returns them with ?payment_success=true.
+ */
+
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { pixel } from "@/lib/metaPixel";
+import { PLANS, FOUNDER_OFFER, type PlanKey } from "@/lib/plans";
+
+const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
+const PRIVATE = ["/admin", "/s/", "/account"];
+
+export default function MetaPixel() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!PIXEL_ID) return;
+    if (!/(^|\.)renoready\.com\.au$/.test(window.location.hostname)) return;
+    if (PRIVATE.some((p) => pathname.startsWith(p))) return;
+
+    if (!window.fbq) {
+      // Meta's standard loader
+      const q: unknown[] = [];
+      const fbq = ((...args: unknown[]) => { if (fbq.callMethod) fbq.callMethod(...args); else q.push(args); }) as NonNullable<Window["fbq"]>;
+      Object.assign(fbq, { queue: q, push: fbq, loaded: true, version: "2.0" });
+      window.fbq = fbq;
+      window._fbq = fbq;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.appendChild(s);
+      fbq("init", PIXEL_ID);
+    }
+    window.fbq?.("track", "PageView");
+
+    // Back from Stripe: count the sale once
+    const q = new URLSearchParams(window.location.search);
+    const plan = q.get("plan") as PlanKey | null;
+    if (q.get("payment_success") === "true" && plan && plan in PLANS) {
+      const key = `rr_px_purchase:${plan}:${new Date().toDateString()}`;
+      let seen = false;
+      try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch { /* storage blocked */ }
+      if (!seen) {
+        let founder = false;
+        try { founder = sessionStorage.getItem("rr_px_promo") === FOUNDER_OFFER.code; } catch { /* ignore */ }
+        const value = founder && plan === FOUNDER_OFFER.plan ? FOUNDER_OFFER.price : PLANS[plan].amountCents / 100;
+        pixel("Purchase", { value, currency: "AUD", content_name: plan });
+      }
+    }
+  }, [pathname]);
+  return null;
+}

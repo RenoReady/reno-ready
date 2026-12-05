@@ -4,6 +4,11 @@
  * dashboard counts people, not clicks. Fire-and-forget: never throws, never waits.
  */
 
+import { pixel } from "@/lib/metaPixel";
+
+/** Journey steps that are also Meta Pixel events (for the Facebook / Instagram ads) */
+const PIXEL_EVENT: Partial<Record<ClientStep, string>> = { room: "ViewContent", photo: "CustomizeProduct", checkout: "InitiateCheckout" };
+
 export type ClientStep = "visit" | "room" | "photo" | "style" | "generate" | "signin_shown" | "paywall" | "checkout" | "postcode" | "left" | "example";
 
 export function track(step: ClientStep, data: { room?: string | null; detail?: string | null; postcode?: string; returning?: boolean } = {}): void {
@@ -13,6 +18,11 @@ export function track(step: ClientStep, data: { room?: string | null; detail?: s
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
   } catch { /* storage blocked: send anyway */ }
+  const px = PIXEL_EVENT[step];
+  if (px) pixel(px, data.room ? { content_category: data.room } : undefined);
+  if (step === "checkout") {
+    try { sessionStorage.setItem("rr_px_promo", (data.detail ?? "").split(":")[1] ?? ""); } catch { /* ignore */ }
+  }
   const body = JSON.stringify({ step, ...data, page: window.location.pathname });
   try {
     if (navigator.sendBeacon?.("/api/track", body)) return;

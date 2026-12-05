@@ -2,12 +2,8 @@
 
 Goal: the first sale, most likely the **$19 7-Day Project Pass**, from homeowners in South East Queensland planning a bathroom over the Christmas break.
 
-## 1. Switch on the Meta Pixel (once, about 10 minutes)
-The site already sends the events; it just needs your pixel ID.
-1. Go to business.facebook.com → **Events Manager** → **Connect data** → **Web** → **Meta Pixel**. Name it "Reno Ready" and enter `renoready.com.au`.
-2. Copy the **Pixel ID** (a long number). Skip Meta's "install code" steps.
-3. In **Vercel** → reno-ready → **Settings → Environment Variables**, add `NEXT_PUBLIC_META_PIXEL_ID` = that number (Production), then **Redeploy**.
-4. Tell Claude: it checks the live site sends the events.
+## 1. The Meta Pixel (done 5 Dec)
+Pixel **2386808522074853** ("Reno Ready Pixel", in the Reno Ready business portfolio in Meta Business Suite) is built into the site (`src/components/layout/MetaPixel.tsx`). A `NEXT_PUBLIC_META_PIXEL_ID` setting in Vercel would override it, but isn't needed. Skip Meta's "install code" and Conversions API partner screens.
 
 What Meta sees: ViewContent (opened the design tool), CustomizeProduct (added a photo), Lead (got a preview), InitiateCheckout, Purchase (with the amount). Never photos, designs or anything typed. Only on the live site, never on admin, share links or My Account.
 

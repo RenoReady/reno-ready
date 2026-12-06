@@ -6,7 +6,7 @@
  *
  *   Free          1 preview + 1 edit, 1K, watermarked
  *   projectPass   $19 once  — 20 renders + 10 edits in 2K and PDF Pro Reports for 7 days
- *   proMonthly    $49/mo    — Pro: up to 500 renders + 500 edits a month, 4K exports, commercial licence
+ *   proMonthly    $49/mo    — Pro: up to 100 renders + 100 edits a month, 4K exports, commercial licence
  *   proAnnual     $399/yr   — Pro, billed yearly
  *
  * Live price IDs are below; a sandbox overrides them with
@@ -58,12 +58,12 @@ export type Tier = "free" | "pass" | "pro" | "admin";
  * Renders and edits allowed per period.
  *   free  — once, ever
  *   pass  — per pass (7 days)
- *   pro   — per calendar month (shown as "up to 500 a month" on the cards)
+ *   pro   — per calendar month (shown as "up to 100 a month" on the cards)
  */
 export const TIER_LIMITS: Record<Exclude<Tier, "admin">, { renders: number; edits: number }> = {
   free: { renders: 1,   edits: 1 },
   pass: { renders: 20,  edits: 10 },
-  pro:  { renders: 500, edits: 500 },
+  pro:  { renders: 100, edits: 100 },
 };
 
 /** Kept for older imports: free previews per account */
@@ -130,7 +130,7 @@ export const PLAN_CARDS: Record<PlanCard["id"], PlanCard> = {
       "Bathroom, kitchen and bedroom",
     ],
     cta: "Get the 7-Day Pass",
-    note: "One-time payment. Nothing renews.",
+    note: "One-time payment. Nothing renews. 7-day money-back guarantee.",
   },
   pro: {
     id: "pro",
@@ -170,18 +170,32 @@ export const PLAN_COMPARISON: { label: string; free: boolean | string; pass: boo
 ];
 
 /**
- * Founding member offer: Pro monthly at $29 instead of $49, for as long as the
- * subscription stays active, for the first 10 builders. It's a Stripe promotion
- * code (a $20-off-forever coupon on the Pro product, capped at 10 redemptions)
- * made by scripts/stripe-founder-setup.mjs. The site only shows the offer while
- * that code exists in Stripe and has spots left.
+ * Founding member offer: Pro monthly at $29 instead of $49 for the first 12
+ * months, for the first 10 builders. It's a Stripe promotion code (a $20-off,
+ * 12-month coupon on the Pro product, capped at 10 redemptions) made by
+ * scripts/stripe-offers-setup.mjs. The site only shows the offer while that
+ * code exists in Stripe and has spots left. (Until 6 Dec 2026 it was "for as
+ * long as you stay subscribed"; nobody had taken that one.)
  */
 export const FOUNDER_OFFER = {
   code:   "FOUNDER",
   plan:   "proMonthly" as const,
   price:  29,
   spots:  10,
+  months: 12,
 } as const;
+
+/**
+ * Offers sent by email when a 7-Day Project Pass ends (src/lib/passEnding.ts),
+ * redeemed at /offer/<slug>. Stripe promotion codes made by
+ * scripts/stripe-offers-setup.mjs; checkout only applies them for accounts
+ * that have had a Project Pass, and only while the code is active in Stripe.
+ */
+export const EMAIL_OFFERS = {
+  passExtend: { slug: "extend", code: "PASSXTRA9K",  plan: "projectPass" as const, price: 9,     was: 19, label: "7 more days of your Project Pass" },
+  proHalf:    { slug: "pro",    code: "PROTHANKS50", plan: "proMonthly" as const,  price: 24.5,  was: 49, label: "Reno Ready Pro, half price for your first month" },
+} as const;
+export type EmailOfferKey = keyof typeof EMAIL_OFFERS;
 
 /** Plans whose checkout takes a typed promotion code (the yearly price already has its discount) */
 export const PROMO_CODE_PLANS: readonly PlanKey[] = ["projectPass", "proMonthly"];

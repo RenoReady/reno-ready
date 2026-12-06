@@ -68,7 +68,7 @@ After ~25 businesses with v1/v2: about 12% clicked, nobody replied. Interest is 
   >
   > Cheers, Braiden
   > Not for you? Just reply "no thanks" and I won't email again.
-- Follow-up after 4 days: "Want me to mock up one of your current quotes, free? Just reply yes and I'll tell you what to send." Plus the founder line ($29 a month instead of $49, kept for as long as they stay on).
+- Follow-up after 4 days: "Want me to mock up one of your current quotes, free? Just reply yes and I'll tell you what to send." Plus the founder line ("$29 a month instead of $49 for your first year"). Until 6 Dec 2026 it said "kept for as long as you stay on"; if anyone who got that version signs up, honour it.
 - Anyone who clicks: they get the v3 "your own job, mocked up" email instead of the standard follow-up, and Braiden calls them if their number is listed.
 
 ## Making mock-ups from Claude (scripts/reno-render.ts)

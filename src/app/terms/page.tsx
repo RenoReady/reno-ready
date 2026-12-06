@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const LAST_UPDATED = "22 October 2026";
+const LAST_UPDATED = "6 December 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -96,7 +96,9 @@ export default function TermsPage() {
           <Section id="cancel" title="4. Cancelling and refunds">
             <List items={[
               <><strong>Cancel anytime.</strong> Cancel Pro in one click from the account menu (&ldquo;Manage or cancel subscription&rdquo;) or My Account. There&apos;s no contract or cancellation fee. Your Pro access continues until the end of the month or year you&apos;ve already paid for, and you won&apos;t be charged again.</>,
-              <><strong>No refunds for change of mind.</strong> Your free preview and free edit let you try Reno Ready before you pay, so we don&apos;t give refunds if you simply change your mind, don&apos;t use your plan, or use only part of it. Cancelling Pro stops future payments; it doesn&apos;t refund the current month or year.</>,
+              <><strong>7-day money-back guarantee on the Project Pass.</strong> If you&apos;re not happy with your 7-Day Project Pass, email us within 7 days of buying it and we&apos;ll refund it in full, no questions asked. One refund per person. Your Pass ends when it&apos;s refunded.</>,
+              <><strong>Otherwise, no refunds for change of mind.</strong> Your free preview and free edit let you try Reno Ready before you pay, so apart from the Project Pass guarantee we don&apos;t give refunds if you simply change your mind, don&apos;t use your plan, or use only part of it. Cancelling Pro stops future payments; it doesn&apos;t refund the current month or year.</>,
+              <><strong>Offers.</strong> Introductory and email offers (such as the founding member price, a Project Pass extension or a discounted first month of Pro) apply only as described in the offer, once per person, and for Pro only for the months stated. After that, Pro renews at the standard price until you cancel.</>,
               <><strong>Your consumer rights.</strong> This doesn&apos;t limit your rights under the Australian Consumer Law. If our service has a major failure (for example, it doesn&apos;t work or isn&apos;t as described), you&apos;re entitled to a refund or another remedy. Email us and we&apos;ll sort it out.</>,
             ]} />
           </Section>

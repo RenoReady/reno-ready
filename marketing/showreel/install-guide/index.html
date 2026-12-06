@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Add Reno Ready to your home screen</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--sand:#F5F0E8;--charcoal:#2C3E50;--terra:#D27D5E;--ios-blue:#0A84FF;--sheet:#F2F2F7;--line:#D8D8DE}
+html,body{width:720px;height:1560px;overflow:hidden;background:#000}
+body{font-family:-apple-system,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#111}
+#screen{position:absolute;inset:0;overflow:hidden;background:#fff}
+.layer{position:absolute;inset:0}
+
+/* status bar */
+.status{position:absolute;left:0;right:0;top:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:18px 54px 0;font-weight:600;font-size:30px;z-index:5;color:#111}
+.status .r{display:flex;gap:12px;align-items:center}
+.bar{display:inline-block;width:6px;background:#111;border-radius:2px;margin-left:3px}
+.batt{width:52px;height:24px;border:3px solid #111;border-radius:7px;position:relative}
+.batt:after{content:"";position:absolute;inset:3px;width:70%;background:#111;border-radius:3px}
+
+/* Safari */
+#safari{background:#fff}
+#page{position:absolute;left:0;top:84px;width:720px;height:1226px;background:url(site.png) top center/720px auto no-repeat}
+#chrome{position:absolute;left:0;right:0;bottom:0;height:250px;background:rgba(248,248,250,.97);border-top:1px solid #e3e3e8}
+#addr{position:absolute;left:40px;right:40px;top:22px;height:84px;border-radius:24px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;gap:12px;font-size:30px;color:#111}
+#addr .lock{width:20px;height:24px;border:3px solid #555;border-radius:4px;position:relative;top:3px}
+#addr .lock:before{content:"";position:absolute;left:2px;top:-14px;width:10px;height:12px;border:3px solid #555;border-bottom:none;border-radius:8px 8px 0 0}
+#tools{position:absolute;left:0;right:0;top:128px;display:flex;justify-content:space-around;align-items:center;padding:0 34px}
+#tools svg{width:52px;height:52px;stroke:var(--ios-blue);fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+#shareBtn{position:relative}
+.ring{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:5px solid var(--terra);opacity:0}
+
+/* share sheet */
+#dim{background:rgba(0,0,0,.28);opacity:0}
+#sheet{position:absolute;left:0;right:0;bottom:0;height:1290px;background:var(--sheet);border-radius:34px 34px 0 0;transform:translateY(1300px);overflow:hidden}
+#sheetHead{display:flex;align-items:center;gap:20px;padding:34px 36px 26px;border-bottom:1px solid var(--line)}
+#sheetHead img{width:84px;height:84px;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#sheetHead b{display:block;font-size:30px}
+#sheetHead span{font-size:25px;color:#8a8a8e}
+#apps{display:flex;gap:30px;padding:30px 36px;border-bottom:1px solid var(--line)}
+#apps div{width:118px;text-align:center;font-size:21px;color:#555}
+#apps i{display:block;width:118px;height:118px;border-radius:30px;margin-bottom:10px}
+#list{position:absolute;left:28px;right:28px;top:360px}
+.group{background:#fff;border-radius:22px;margin-bottom:28px;overflow:hidden}
+.row{height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;font-size:31px;border-bottom:1px solid var(--line);position:relative}
+.row:last-child{border-bottom:none}
+.row svg{width:44px;height:44px;stroke:#111;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#a2hsRow .hl{position:absolute;inset:0;background:rgba(210,125,94,.16);opacity:0}
+#a2hsRow .ring2{position:absolute;inset:4px;border:5px solid var(--terra);border-radius:18px;opacity:0}
+
+/* add-to-home dialog */
+#add{background:var(--sheet);transform:translateX(720px)}
+#addNav{position:absolute;left:0;right:0;top:84px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;font-size:32px;border-bottom:1px solid var(--line);background:#f8f8fa}
+#addNav .c{color:var(--ios-blue)}
+#addNav .t{font-weight:600}
+#addNav .a{color:var(--ios-blue);font-weight:700;position:relative;padding:10px 6px}
+#addCard{position:absolute;left:28px;right:28px;top:240px;background:#fff;border-radius:22px;display:flex;gap:26px;padding:28px}
+#addCard img{width:132px;height:132px;border-radius:30px;box-shadow:0 1px 5px rgba(0,0,0,.15)}
+#addCard .f{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px}
+#addCard .name{font-size:34px;border-bottom:1px solid var(--line);padding-bottom:16px}
+#addCard .url{font-size:27px;color:#8a8a8e}
+#addNote{position:absolute;left:48px;right:48px;top:450px;font-size:26px;line-height:1.45;color:#6d6d72}
+.ring3{position:absolute;left:50%;top:50%;width:120px;height:84px;margin:-42px 0 0 -60px;border-radius:20px;border:5px solid var(--terra);opacity:0}
+
+/* home screen */
+#home{background:radial-gradient(120% 90% at 30% 10%,#F3D9C9 0%,#E9C2AA 35%,#C9A58F 70%,#8E7A72 100%);opacity:0}
+#home .status{color:#fff}#home .bar,#home .batt:after{background:#fff}#home .batt{border-color:#fff}
+#grid{position:absolute;left:60px;right:60px;top:150px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:56px;justify-items:center}
+.app{width:126px;text-align:center}
+.app i{display:block;width:126px;height:126px;border-radius:30px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.app span{display:block;margin-top:10px;height:14px;width:70%;margin-left:15%;border-radius:7px;background:rgba(255,255,255,.75)}
+#rr img{width:126px;height:126px;border-radius:30px;box-shadow:0 8px 20px rgba(0,0,0,.2);display:block}
+#rr b{display:block;margin-top:10px;color:#fff;font-size:23px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#dock{position:absolute;left:36px;right:36px;bottom:40px;height:180px;border-radius:52px;background:rgba(255,255,255,.35);display:flex;justify-content:space-around;align-items:center}
+#dock i{width:126px;height:126px;border-radius:30px;display:block}
+
+/* app opened full screen */
+#app{background:var(--sand);opacity:0}
+#app .pagefull{position:absolute;left:0;top:84px;width:720px;height:1476px;background:url(site.png) top center/720px auto no-repeat}
+
+/* intro + end cards */
+.card{background:var(--sand);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 70px}
+.card img{width:220px;height:220px;border-radius:52px;box-shadow:0 16px 40px rgba(44,62,80,.18)}
+.card h1{margin-top:56px;font-size:62px;line-height:1.12;color:var(--charcoal);font-weight:800;letter-spacing:-.01em}
+.card h1 em{font-style:normal;color:var(--terra)}
+.card p{margin-top:26px;font-size:32px;color:rgba(44,62,80,.6)}
+.card .pill{margin-top:40px;display:inline-flex;gap:14px}
+.card .pill span{width:62px;height:62px;border-radius:50%;background:#fff;color:var(--terra);font-weight:800;font-size:30px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(44,62,80,.1)}
+
+/* caption */
+#cap{position:absolute;left:36px;right:36px;top:118px;z-index:20;display:flex;justify-content:center}
+#capBox{background:rgba(44,62,80,.94);color:#fff;border-radius:28px;padding:22px 30px;display:flex;align-items:center;gap:20px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0}
+#capNum{flex-shrink:0;width:58px;height:58px;border-radius:50%;background:var(--terra);display:grid;place-items:center;font-weight:800;font-size:30px}
+#capTxt{font-size:34px;font-weight:700;line-height:1.2}
+
+/* finger */
+#finger{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.55);border:4px solid rgba(44,62,80,.55);box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:30;opacity:0}
+#tap{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:5px solid var(--terra);z-index:29;opacity:0}
+</style>
+</head>
+<body>
+<div id="screen">
+
+  <!-- Safari -->
+  <div id="safari" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><span><i class="bar" style="height:10px"></i><i class="bar" style="height:15px"></i><i class="bar" style="height:20px"></i><i class="bar" style="height:25px"></i></span><span class="batt"></span></span></div>
+    <div id="page"></div>
+    <div id="chrome">
+      <div id="addr"><span class="lock"></span>renoready.com.au</div>
+      <div id="tools">
+        <svg viewBox="0 0 48 48"><path d="M30 10 16 24l14 14"/></svg>
+        <svg viewBox="0 0 48 48" style="opacity:.35"><path d="M18 10l14 14-14 14"/></svg>
+        <span id="shareBtn"><svg viewBox="0 0 48 48"><path d="M16 18h-4v24h24V18h-4"/><path d="M24 30V6"/><path d="M16 13l8-8 8 8"/></svg><span class="ring" id="ring1"></span></span>
+        <svg viewBox="0 0 48 48"><path d="M8 12c6-3 11-3 16 1 5-4 10-4 16-1v26c-6-3-11-3-16 1-5-4-10-4-16-1z"/><path d="M24 13v26"/></svg>
+        <svg viewBox="0 0 48 48"><rect x="8" y="14" width="24" height="24" rx="4"/><path d="M16 10h20a4 4 0 0 1 4 4v20"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- share sheet -->
+  <div id="dim" class="layer"></div>
+  <div id="sheet">
+    <div id="sheetHead"><img src="icon.png" alt=""><div><b>Reno Ready</b><span>renoready.com.au</span></div></div>
+    <div id="apps">
+      <div><i style="background:#34C759"></i>Messages</div>
+      <div><i style="background:#0A84FF"></i>Mail</div>
+      <div><i style="background:#FFD60A"></i>Notes</div>
+      <div><i style="background:#8E8E93"></i>More</div>
+    </div>
+    <div id="list">
+      <div class="group">
+        <div class="row">Copy<svg viewBox="0 0 48 48"><rect x="14" y="14" width="24" height="26" rx="4"/><path d="M10 32V10a2 2 0 0 1 2-2h18"/></svg></div>
+        <div class="row">Add to Reading List<svg viewBox="0 0 48 48"><circle cx="18" cy="26" r="9"/><circle cx="34" cy="26" r="9"/></svg></div>
+        <div class="row">Add Bookmark<svg viewBox="0 0 48 48"><path d="M8 12c6-3 11-3 16 1 5-4 10-4 16-1v26c-6-3-11-3-16 1-5-4-10-4-16-1z"/></svg></div>
+        <div class="row">Add to Favourites<svg viewBox="0 0 48 48"><path d="M24 8l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/></svg></div>
+      </div>
+      <div class="group">
+        <div class="row">Find on Page<svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="11"/><path d="M29 29l10 10"/></svg></div>
+        <div class="row" id="a2hsRow"><span class="hl"></span>Add to Home Screen<svg viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="30" rx="7"/><path d="M24 17v14M17 24h14"/></svg><span class="ring2"></span></div>
+        <div class="row">Markup<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M18 30l10-10"/></svg></div>
+        <div class="row">Print<svg viewBox="0 0 48 48"><rect x="10" y="20" width="28" height="14" rx="3"/><path d="M16 20V9h16v11M16 30h16v9H16z"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- add to home screen -->
+  <div id="add" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><span><i class="bar" style="height:10px"></i><i class="bar" style="height:15px"></i><i class="bar" style="height:20px"></i><i class="bar" style="height:25px"></i></span><span class="batt"></span></span></div>
+    <div id="addNav"><span class="c">Cancel</span><span class="t">Add to Home Screen</span><span class="a" id="addBtn">Add<span class="ring3" id="ring3"></span></span></div>
+    <div id="addCard"><img src="icon.png" alt=""><div class="f"><div class="name">Reno Ready</div><div class="url">https://www.renoready.com.au</div></div></div>
+    <p id="addNote">An icon will be added to your Home Screen so you can quickly access this website.</p>
+  </div>
+
+  <!-- home screen -->
+  <div id="home" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><span><i class="bar" style="height:10px"></i><i class="bar" style="height:15px"></i><i class="bar" style="height:20px"></i><i class="bar" style="height:25px"></i></span><span class="batt"></span></span></div>
+    <div id="grid">
+      <div class="app"><i style="background:#5AC8FA"></i><span></span></div>
+      <div class="app"><i style="background:#FF9F0A"></i><span></span></div>
+      <div class="app"><i style="background:#30D158"></i><span></span></div>
+      <div class="app"><i style="background:#FFFFFF"></i><span></span></div>
+      <div class="app"><i style="background:#64D2FF"></i><span></span></div>
+      <div class="app"><i style="background:#BF5AF2"></i><span></span></div>
+      <div class="app"><i style="background:#FF453A"></i><span></span></div>
+      <div class="app"><i style="background:#FFD60A"></i><span></span></div>
+      <div class="app"><i style="background:#0A84FF"></i><span></span></div>
+      <div class="app"><i style="background:#8E8E93"></i><span></span></div>
+      <div class="app" id="rr"><img src="icon.png" alt=""><b>Reno Ready</b></div>
+    </div>
+    <div id="dock"><i style="background:#30D158"></i><i style="background:#0A84FF"></i><i style="background:#FFFFFF"></i><i style="background:#FF9F0A"></i></div>
+  </div>
+
+  <!-- the app, opened from the home screen -->
+  <div id="app" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><span><i class="bar" style="height:10px"></i><i class="bar" style="height:15px"></i><i class="bar" style="height:20px"></i><i class="bar" style="height:25px"></i></span><span class="batt"></span></span></div>
+    <div class="pagefull"></div>
+  </div>
+
+  <!-- intro -->
+  <div id="intro" class="layer card">
+    <img src="icon.png" alt="">
+    <h1>Add <em>Reno Ready</em><br>to your home screen</h1>
+    <p>It takes 3 taps</p>
+    <div class="pill"><span>1</span><span>2</span><span>3</span></div>
+  </div>
+
+  <!-- end -->
+  <div id="end" class="layer card" style="opacity:0">
+    <img src="icon.png" alt="">
+    <h1>One tap to your<br><em>renovation plans</em></h1>
+    <p>renoready.com.au</p>
+  </div>
+
+  <div id="cap"><div id="capBox"><span id="capNum">1</span><span id="capTxt">Tap the Share button</span></div></div>
+  <div id="tap"></div>
+  <div id="finger"></div>
+</div>
+
+<script src="../node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const DUR = 26;
+const tl = gsap.timeline({ paused: true });
+const $ = (s) => document.querySelector(s);
+const centre = (el) => { const r = $(el).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+// caption: swap the text while it's hidden
+function caption(t, num, text, out, top = 118) {
+  tl.set("#cap", { top }, t - 0.02);
+  tl.call(() => { $("#capNum").textContent = num; $("#capTxt").innerHTML = text; $("#capNum").style.display = num ? "grid" : "none"; }, null, t - 0.01);
+  tl.fromTo("#capBox", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: .6, ease: "power2.out" }, t);
+  if (out) tl.to("#capBox", { opacity: 0, y: -16, duration: .4, ease: "power2.in" }, out);
+}
+// finger glides to a point and taps it
+function tapAt(pt, tMove, tTap) {
+  tl.set("#finger", { x: pt.x + 40, y: pt.y + 260 }, tMove - .01);
+  tl.to("#finger", { opacity: 1, duration: .35 }, tMove);
+  tl.to("#finger", { x: pt.x, y: pt.y, duration: tTap - tMove - .1, ease: "power2.inOut" }, tMove);
+  tl.to("#finger", { scale: .82, duration: .12 }, tTap).to("#finger", { scale: 1, duration: .2 }, tTap + .12);
+  tl.set("#tap", { x: pt.x, y: pt.y }, tTap);
+  tl.fromTo("#tap", { opacity: .9, scale: .6 }, { opacity: 0, scale: 2.1, duration: .7, ease: "power2.out" }, tTap);
+  tl.to("#finger", { opacity: 0, duration: .4 }, tTap + .55);
+}
+
+window.build = () => {
+  // 0–3: intro
+  tl.from("#intro img", { scale: .6, opacity: 0, duration: .8, ease: "back.out(1.8)" }, .2);
+  tl.from("#intro h1", { y: 30, opacity: 0, duration: .8, ease: "power2.out" }, .6);
+  tl.from("#intro p", { y: 20, opacity: 0, duration: .6 }, 1.1);
+  tl.from("#intro .pill span", { scale: 0, duration: .45, stagger: .18, ease: "back.out(2)" }, 1.4);
+  tl.to("#intro", { opacity: 0, duration: .7, ease: "power1.inOut" }, 3.0);
+
+  // 3–7: Safari, step 1
+  caption(3.6, 1, "Tap the <b>Share</b> button", 7.2);
+  tl.fromTo("#ring1", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 4.4);
+  tapAt(centre("#shareBtn"), 5.3, 6.6);
+
+  // 7–13: share sheet, step 2
+  tl.to("#dim", { opacity: 1, duration: .5 }, 7.0);
+  tl.to("#sheet", { y: 0, duration: .7, ease: "power3.out" }, 7.0);
+  caption(8.0, 2, "Scroll down, tap <b>Add to Home Screen</b>", 13.3);
+  tl.to("#list", { y: -210, duration: 1.6, ease: "power2.inOut" }, 8.9);
+  tl.to("#a2hsRow .ring2", { opacity: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 10.4);
+  // the row's final on-screen position: measured after the scroll
+  tl.call(() => {}, null, 10.5);
+  const rowPt = () => { const r = $("#a2hsRow").getBoundingClientRect(); return { x: r.left + r.width * .62, y: r.top + r.height / 2 + 0 }; };
+  // (positions are known in advance: the sheet ends at y=0 and the list moves up 210px)
+  const rowRect = $("#a2hsRow").getBoundingClientRect();
+  const rowFinal = { x: rowRect.left + rowRect.width * .62, y: rowRect.top + rowRect.height / 2 - 1300 - 210 };
+  tapAt(rowFinal, 11.0, 12.3);
+  tl.to("#a2hsRow .hl", { opacity: 1, duration: .15 }, 12.3).to("#a2hsRow .hl", { opacity: 0, duration: .4 }, 12.7);
+
+  // 13–17: add dialog, step 3
+  tl.to("#add", { x: 0, duration: .65, ease: "power3.out" }, 13.0);
+  tl.to(["#sheet", "#dim"], { opacity: 0, duration: .3 }, 13.6);
+  caption(13.9, 3, "Tap <b>Add</b> in the top corner", 17.4, 560);
+  tl.fromTo("#ring3", { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 14.6);
+  const addRect = $("#addBtn").getBoundingClientRect();
+  tapAt({ x: addRect.left + addRect.width / 2 - 720, y: addRect.top + addRect.height / 2 }, 15.4, 16.7);
+
+  // 17–21: home screen with the new icon
+  tl.to("#home", { opacity: 1, duration: .7, ease: "power1.inOut" }, 17.3);
+  tl.from("#rr", { scale: 0, duration: .7, ease: "back.out(2.2)" }, 18.1);
+  caption(18.5, "✓", "Done! It's on your home screen", 21.3, 1180);
+  const rr = $("#rr img").getBoundingClientRect();
+  tapAt({ x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 }, 19.3, 20.4);
+
+  // 20.6–23: opens full screen, like an app
+  tl.set("#app", { transformOrigin: `${rr.left + rr.width / 2}px ${rr.top + rr.height / 2}px` }, 20.6);
+  tl.fromTo("#app", { opacity: 0, scale: .12 }, { opacity: 1, scale: 1, duration: .6, ease: "power3.out" }, 20.6);
+  caption(21.5, "", "Opens full screen, like an app", 23.4);
+
+  // 23.5–26: end card
+  tl.to("#end", { opacity: 1, duration: .8 }, 23.5);
+  tl.from("#end img", { scale: .7, duration: .8, ease: "back.out(1.6)" }, 23.5);
+  tl.from("#end h1", { y: 24, opacity: 0, duration: .7 }, 23.9);
+  tl.from("#end p", { opacity: 0, duration: .6 }, 24.3);
+  tl.to({}, { duration: .01 }, DUR);
+};
+
+window.seek = (t) => { tl.seek(t, false); };
+const imgs = [...document.images];
+Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; })))
+  .then(() => document.fonts.ready).then(() => {
+    // the page image is a CSS background: make sure it has loaded
+    const bg = new Image(); bg.src = "site.png";
+    return new Promise((r) => { bg.onload = r; bg.onerror = r; });
+  }).then(() => { window.build(); window.__ready = true; if (!location.search.includes("render")) tl.play(); });
+</script>
+</body>
+</html>

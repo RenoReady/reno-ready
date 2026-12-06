@@ -2,14 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight, Sparkles, DollarSign, CheckCircle2, Check, X, Clock,
-  ChevronDown, FileText,
-  Zap, TriangleAlert, Home,
-  Bath, ChefHat, BedDouble,
+  ChevronDown, FileText, Home,
 } from "lucide-react";
 import BeforeAfterSlider from "@/components/ui/BeforeAfterSlider";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import PricingPlans from "@/components/ui/PricingPlans";
-import Marquee from "@/components/ui/Marquee";
 import HeroVideo from "@/components/ui/HeroVideo";
 import { HOME_VIDEO, ROOM_PAGES } from "@/lib/roomPages";
 
@@ -29,7 +26,7 @@ const HOME_ROOM_CARDS: {
   {
     room: "bathroom", title: "Bathroom",
     bullets: ["Vanities, tiles & tapware", "Full strip-outs & layouts"],
-    cost: "$15k – $40k", ctaLabel: "Design my bathroom", trend: "2026 Trend: Nude Travertine",
+    cost: "$8k – $50k+", ctaLabel: "Design my bathroom", trend: "2026 Trend: Nude Travertine",
     hover: "hover:border-terracotta/50 hover:shadow-warm-lg",
     pill:  "bg-terracotta/10 border-terracotta/20 text-terracotta",
     dot:   "bg-terracotta",
@@ -39,7 +36,7 @@ const HOME_ROOM_CARDS: {
   {
     room: "kitchen", title: "Kitchen",
     bullets: ["Stone benchtops & cabinetry", "Island & appliance planning"],
-    cost: "$22k – $45k", ctaLabel: "Design my kitchen", trend: "2026 Trend: Timber & Stone",
+    cost: "$15k – $80k+", ctaLabel: "Design my kitchen", trend: "2026 Trend: Timber & Stone",
     hover: "hover:border-amber-500/50 hover:shadow-[0_8px_32px_rgba(245,158,11,0.15)]",
     pill:  "bg-amber-50 border-amber-200 text-amber-700",
     dot:   "bg-amber-500",
@@ -47,7 +44,7 @@ const HOME_ROOM_CARDS: {
     cta:   "text-amber-600",
   },
   {
-    room: "bedroom", title: "Bedroom / Living",
+    room: "bedroom", title: "Bedroom",
     bullets: ["Flooring & feature walls", "Joinery & lighting plans"],
     cost: "$8k – $28k", ctaLabel: "Design my bedroom", trend: "Top Pick: VJ Paneling",
     hover: "hover:border-blue-500/50 hover:shadow-[0_8px_32px_rgba(59,130,246,0.12)]",
@@ -57,13 +54,6 @@ const HOME_ROOM_CARDS: {
     cta:   "text-blue-600",
   },
 ];
-
-// ── Tile swatch preview ────────────────────────────────────────────
-function TileSwatch({ bgClass }: { bgClass: string }) {
-  return (
-    <div className={`w-14 h-14 ${bgClass} rounded-xl shadow-warm-sm ring-1 ring-black/5`} />
-  );
-}
 
 // ── FAQ item ───────────────────────────────────────────────────────
 function FaqItem({ q, a }: { q: string; a: string }) {
@@ -213,160 +203,62 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════
-          MARQUEE
-      ══════════════════════════════════════════════════════════ */}
-      <section className="py-4 bg-charcoal overflow-hidden">
-        <Marquee duration={45}>
-          <div className="flex items-center gap-8 px-10 whitespace-nowrap">
-            <p className="text-white font-semibold text-sm">
-              <span className="text-terracotta font-bold" style={{ textShadow: "0 0 18px rgba(210,125,94,0.55)" }}>Itemised</span>{" "}
-              cost estimates in seconds, built on Australian rates
-            </p>
-            <span className="text-white/20 text-base select-none">◆</span>
-            <p className="text-white/45 text-xs">
-              Bathrooms · Kitchens · Bedrooms —{" "}
-              <span className="text-terracotta/75 font-semibold">one platform</span>
-            </p>
-            <span className="text-white/20 text-base select-none">◆</span>
-            <p className="text-white/45 text-xs">Your first AI preview is free — no credit card required</p>
-            <span className="text-white/20 text-base select-none">◆</span>
-            <p className="text-white/45 text-xs">
-              A whole project from{" "}
-              <span className="text-terracotta/75 font-semibold">$19</span>, built in Brisbane
-            </p>
-            <span className="text-white/20 text-base select-none">◆</span>
-          </div>
-        </Marquee>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════
-          CHOOSE YOUR SPACE
+          AI PROOF-OF-CONCEPT SLIDER
       ══════════════════════════════════════════════════════════ */}
       <section className="py-24 px-6 bg-white/40 border-y border-sand-200">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           <ScrollReveal>
-            <div className="text-center mb-14">
-              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Choose Your Space</p>
-              <h2 className="text-4xl font-bold text-charcoal mb-4">Where does your renovation start?</h2>
+            <div className="text-center mb-10">
+              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">A real bathroom</p>
+              <h2 className="text-4xl font-bold text-charcoal mb-4">
+                From AI render to real build
+              </h2>
               <p className="text-lg text-charcoal/55 max-w-xl mx-auto">
-                Select a room — our AI loads a tailored design suite with prompts, materials, and costs specific to that space.
+                See how closely the AI preview matches the finished renovation.
+                Drag the slider to compare.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="grid md:grid-cols-3 gap-6">
-
-            {HOME_ROOM_CARDS.map((card, i) => (
-              <ScrollReveal key={card.room} delay={i * 0.1}>
-                <Link href={ROOM_PAGES[card.room].path} className="group block h-full">
-                  <div className={`relative flex flex-col gap-6 p-8 rounded-3xl border-2 border-sand-200 bg-white/60 transition-all duration-300 h-full overflow-hidden cursor-pointer ${card.hover}`}>
-                    {/* Hover stat pill */}
-                    <div className={`absolute top-4 right-4 px-3 py-1.5 rounded-full border opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0 ${card.pill}`}>
-                      <span className="text-[10px] font-bold uppercase tracking-wide">{card.trend}</span>
-                    </div>
-
-                    <h3 className="text-3xl font-bold text-charcoal tracking-tight">{card.title}</h3>
-
-                    <ul className="flex flex-col gap-3">
-                      {card.bullets.map((b) => (
-                        <li key={b} className="flex items-center gap-3 text-lg font-medium text-charcoal/80">
-                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${card.dot}`} />
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className={`self-start inline-flex items-baseline gap-2 px-4 py-2 rounded-full ${card.badge}`}>
-                      <span className="text-xs font-bold uppercase tracking-wider opacity-70">Est. Cost</span>
-                      <span className="text-lg font-bold">{card.cost}</span>
-                    </div>
-
-                    <div className={`mt-auto flex items-center gap-1.5 text-base font-bold group-hover:gap-2.5 transition-all duration-200 ${card.cta}`}>
-                      {card.ctaLabel} <ArrowRight size={17} />
-                    </div>
-                  </div>
-                </Link>
-              </ScrollReveal>
-            ))}
-
-          </div>
-
-          {/* Multi-room project nudge */}
-          <ScrollReveal delay={0.25}>
-            <div className="mt-8 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-blue-600/5 border border-blue-600/15 max-w-2xl mx-auto">
-              <Home size={16} className="text-blue-600 flex-shrink-0" strokeWidth={2.5} />
-              <p className="text-sm text-blue-800 text-center leading-snug">
-                <span className="font-bold">Planning a whole-home refresh?</span>{" "}
-                Easily add multiple rooms to a single project report for your builder.
-              </p>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════
-          BENEFITS / FEATURES
-      ══════════════════════════════════════════════════════════ */}
-      <section className="py-24 px-6">
-        <div className="max-w-7xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center mb-14">
-              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">What You Get</p>
-              <h2 className="text-4xl font-bold text-charcoal mb-4">Design smarter before you spend a dollar</h2>
-              <p className="text-lg text-charcoal/55 max-w-xl mx-auto">
-                Walk into every builder conversation with clarity, confidence, and a realistic budget.
-              </p>
-            </div>
+          <ScrollReveal variant="scaleIn" delay={0.1}>
+            <BeforeAfterSlider
+              className="mx-auto w-full max-w-[480px] !h-auto aspect-[3/4]"
+              beforeSrc="/ai-render-sample.jpg"
+              afterSrc="/final-build-sample.jpg"
+              beforeLabel="AI Render"
+              afterLabel="Real Result"
+              hideSwatches
+            />
           </ScrollReveal>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                icon:  Sparkles,
-                title: "Room-Specific AI",
-                sub:   "Tailored prompts per space",
-                desc:  "Our AI engine uses a different prompt architecture for kitchens, bathrooms, and bedrooms — so every render reflects the materials, proportions, and lighting of that specific room type.",
-                accent: "text-terracotta",
-                bg:     "bg-terracotta/10",
-              },
-              {
-                icon:  FileText,
-                title: "Pre-Construction Reports",
-                sub:   "A4 PDF for your builder",
-                desc:  "Every project generates a multi-page PDF with a before/after image comparison, itemised materials specification, and a room-by-room cost breakdown — ready to hand to any contractor.",
-                accent: "text-blue-600",
-                bg:     "bg-blue-500/10",
-              },
-              {
-                icon:  TriangleAlert,
-                title: "Reality-Checked Costs",
-                sub:   "Hidden traps surfaced upfront",
-                desc:  "Real-world cost data on the things builders rarely mention — asbestos removal ($2,271 avg.), island bench plumbing (+$2,500), electrical rough-in for pendant lighting (+$1,500). No surprises on site.",
-                accent: "text-amber-600",
-                bg:     "bg-amber-500/10",
-              },
-            ].map(({ icon: Icon, title, sub, desc, accent, bg }, i) => (
-              <ScrollReveal key={title} delay={i * 0.12}>
-                <div className="flex flex-col gap-5 p-8 rounded-3xl bg-white/60 border border-sand-200 shadow-warm-sm hover:shadow-warm transition-shadow duration-300 h-full">
-                  <div className={`w-12 h-12 rounded-2xl ${bg} flex items-center justify-center`}>
-                    <Icon size={22} className={accent} />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-charcoal mb-1">{title}</h3>
-                    <p className={`text-xs font-bold ${accent} mb-3 uppercase tracking-wide`}>{sub}</p>
-                    <p className="text-charcoal/60 leading-relaxed">{desc}</p>
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
+          {/* Designer Note */}
+          <ScrollReveal delay={0.15}>
+            <div className="mt-6 bg-charcoal/5 border border-charcoal/10 rounded-2xl px-6 py-5 flex flex-col sm:flex-row gap-4 sm:items-start">
+              <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-terracotta/10 flex items-center justify-center">
+                <Sparkles size={17} className="text-terracotta" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-charcoal/50 uppercase tracking-widest mb-1.5">
+                  Designer Note — what was chosen
+                </p>
+                <p className="text-sm text-charcoal/70 leading-relaxed">
+                  Large-format stone-look wall and floor tiles, a blue vertical-tile feature wall,
+                  a walk-in shower with a brushed gold framed screen and rail shower, a tiled niche,
+                  and an arched backlit mirror. The old shower and bath are removed.
+                </p>
+                <p className="text-xs text-charcoal/40 mt-2">
+                  These selections are made in the Reno Ready builder, and the preview is generated from the room photo.
+                </p>
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════════
           THE OLD WAY vs THE RENO READY WAY (keeps the #how-it-works anchor for the nav)
       ══════════════════════════════════════════════════════════ */}
-      <section id="how-it-works" className="py-24 px-6 bg-white/40 border-y border-sand-200">
+      <section id="how-it-works" className="py-24 px-6">
         <div className="max-w-5xl mx-auto">
           <ScrollReveal>
             <div className="text-center mb-14">
@@ -450,136 +342,65 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════
-          AI PROOF-OF-CONCEPT SLIDER
+          CHOOSE YOUR SPACE
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-24 px-6">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-24 px-6 bg-white/40 border-y border-sand-200">
+        <div className="max-w-7xl mx-auto">
           <ScrollReveal>
-            <div className="text-center mb-10">
-              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Proof of Concept</p>
-              <h2 className="text-4xl font-bold text-charcoal mb-4">
-                From AI render to real build
-              </h2>
+            <div className="text-center mb-14">
+              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Choose Your Space</p>
+              <h2 className="text-4xl font-bold text-charcoal mb-4">Where does your renovation start?</h2>
               <p className="text-lg text-charcoal/55 max-w-xl mx-auto">
-                See how closely the AI preview matches the finished renovation.
-                Drag the slider to compare.
+                Pick a room to start. Each one has its own finishes and cost estimate, and your first preview is free.
               </p>
             </div>
           </ScrollReveal>
 
-          <ScrollReveal variant="scaleIn" delay={0.1}>
-            <BeforeAfterSlider
-              className="mx-auto w-full max-w-[480px] !h-auto aspect-[3/4]"
-              beforeSrc="/ai-render-sample.jpg"
-              afterSrc="/final-build-sample.jpg"
-              beforeLabel="AI Render"
-              afterLabel="Real Result"
-              hideSwatches
-            />
-          </ScrollReveal>
+          <div className="grid md:grid-cols-3 gap-6">
 
-          {/* Designer Note */}
-          <ScrollReveal delay={0.15}>
-            <div className="mt-6 bg-charcoal/5 border border-charcoal/10 rounded-2xl px-6 py-5 flex flex-col sm:flex-row gap-4 sm:items-start">
-              <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-terracotta/10 flex items-center justify-center">
-                <Sparkles size={17} className="text-terracotta" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-charcoal/50 uppercase tracking-widest mb-1.5">
-                  Designer Note — what was chosen
-                </p>
-                <p className="text-sm text-charcoal/70 leading-relaxed">
-                  Large-format stone-look wall and floor tiles, a blue vertical-tile feature wall,
-                  a walk-in shower with a brushed gold framed screen and rail shower, a tiled niche,
-                  and an arched backlit mirror. The old shower and bath are removed.
-                </p>
-                <p className="text-xs text-charcoal/40 mt-2">
-                  These selections are made in the Reno Ready builder, and the preview is generated from the room photo.
-                </p>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
+            {HOME_ROOM_CARDS.map((card, i) => (
+              <ScrollReveal key={card.room} delay={i * 0.1}>
+                <Link href={ROOM_PAGES[card.room].path} className="group block h-full">
+                  <div className={`relative flex flex-col gap-6 p-8 rounded-3xl border-2 border-sand-200 bg-white/60 transition-all duration-300 h-full overflow-hidden cursor-pointer ${card.hover}`}>
+                    {/* Hover stat pill */}
+                    <div className={`absolute top-4 right-4 px-3 py-1.5 rounded-full border opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0 ${card.pill}`}>
+                      <span className="text-[10px] font-bold uppercase tracking-wide">{card.trend}</span>
+                    </div>
 
-      {/* ══════════════════════════════════════════════════════════
-          TILE SWATCH PREVIEW
-      ══════════════════════════════════════════════════════════ */}
-      <section className="py-16 px-6">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-10">
-          <div className="flex-1">
-            <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">16 Curated Bathroom Options</p>
-            <h2 className="text-3xl font-bold text-charcoal mb-4">Australia&apos;s trending tile selections, built in</h2>
-            <p className="text-charcoal/60 leading-relaxed max-w-md">
-              From Zellige to Terrazzo, Honed Limestone to Natural Oak Look — every bathroom option is sourced from current Australian design trends. Kitchen and bedroom finishes load automatically when you switch rooms.
-            </p>
-          </div>
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-charcoal/40 uppercase tracking-widest w-14">Floor</span>
-              <div className="grid grid-cols-4 gap-2">
-                {["bg-travertine","bg-desert-stone","bg-charcoal-slate","bg-zellige-ivory","bg-terrazzo-blanc","bg-honed-limestone","bg-natural-oak","bg-matte-slate-lg"].map((c) => (
-                  <TileSwatch key={c} bgClass={c} />
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-charcoal/40 uppercase tracking-widest w-14">Wall</span>
-              <div className="grid grid-cols-4 gap-2">
-                {["bg-marble-blanc","bg-sage-subway","bg-terracotta-feature","bg-zellige-white","bg-zellige-sage","bg-fluted-white","bg-coastal-terrazzo","bg-smoked-concrete"].map((c) => (
-                  <TileSwatch key={c} bgClass={c} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+                    <h3 className="text-3xl font-bold text-charcoal tracking-tight">{card.title}</h3>
 
-      {/* ══════════════════════════════════════════════════════════
-          "ADD A ROOM" REVENUE STRATEGY BANNER
-      ══════════════════════════════════════════════════════════ */}
-      <section className="py-16 px-6">
-        <div className="max-w-4xl mx-auto">
-          <ScrollReveal>
-            <div className="relative overflow-hidden rounded-3xl bg-charcoal p-10 flex flex-col md:flex-row items-center gap-8">
-              {/* Decorative glow */}
-              <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-terracotta/15 blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
+                    <ul className="flex flex-col gap-3">
+                      {card.bullets.map((b) => (
+                        <li key={b} className="flex items-center gap-3 text-lg font-medium text-charcoal/80">
+                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${card.dot}`} />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
 
-              {/* Room count visual */}
-              <div className="relative flex items-center gap-3 flex-shrink-0">
-                {[
-                  { icon: Bath,      label: "Bathroom", color: "bg-terracotta/20 border-terracotta/30", tint: "text-terracotta" },
-                  { icon: ChefHat,   label: "Kitchen",  color: "bg-amber-500/20 border-amber-500/30",   tint: "text-amber-400" },
-                  { icon: BedDouble, label: "Bedroom",  color: "bg-blue-500/20 border-blue-500/30",     tint: "text-blue-300" },
-                ].map((r, i) => (
-                  <div key={r.label} className={`relative flex flex-col items-center gap-1.5 px-4 py-3 rounded-2xl border ${r.color}`}
-                       style={{ transform: `rotate(${(i - 1) * 3}deg)` }}>
-                    <r.icon size={26} strokeWidth={1.75} className={r.tint} />
-                    <span className="text-[10px] font-bold text-white/60 uppercase tracking-wider">{r.label}</span>
+                    <div className={`self-start inline-flex items-baseline gap-2 px-4 py-2 rounded-full ${card.badge}`}>
+                      <span className="text-xs font-bold uppercase tracking-wider opacity-70">Est. Cost</span>
+                      <span className="text-lg font-bold">{card.cost}</span>
+                    </div>
+
+                    <div className={`mt-auto flex items-center gap-1.5 text-base font-bold group-hover:gap-2.5 transition-all duration-200 ${card.cta}`}>
+                      {card.ctaLabel} <ArrowRight size={17} />
+                    </div>
                   </div>
-                ))}
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-terracotta text-white text-[10px] font-bold whitespace-nowrap shadow-warm-sm">
-                  1 Project Report
-                </div>
-              </div>
-
-              {/* Copy */}
-              <div className="relative text-center md:text-left">
-                <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-2">Multi-Room Projects</p>
-                <h3 className="text-2xl font-bold text-white mb-3 leading-tight">
-                  One project. Every room. A single brief for your builder.
-                </h3>
-                <p className="text-white/55 text-sm leading-relaxed mb-5 max-w-md">
-                  Planning a whole-home refresh? Design each room separately, then bundle them into one consolidated PDF report — with a combined cost estimate your builder can actually use.
-                </p>
-                <Link href="/builder">
-                  <button className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition-colors shadow-[0_4px_16px_rgba(37,99,235,0.4)]">
-                    Start your project
-                    <ArrowRight size={15} />
-                  </button>
                 </Link>
-              </div>
+              </ScrollReveal>
+            ))}
+
+          </div>
+
+          {/* Multi-room project nudge */}
+          <ScrollReveal delay={0.25}>
+            <div className="mt-8 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-blue-600/5 border border-blue-600/15 max-w-2xl mx-auto">
+              <Home size={16} className="text-blue-600 flex-shrink-0" strokeWidth={2.5} />
+              <p className="text-sm text-blue-800 text-center leading-snug">
+                <span className="font-bold">Planning a whole-home refresh?</span>{" "}
+                With Pro, combine every room into one project report for your builder.
+              </p>
             </div>
           </ScrollReveal>
         </div>
@@ -588,7 +409,7 @@ export default function LandingPage() {
       {/* ══════════════════════════════════════════════════════════
           PRICING
       ══════════════════════════════════════════════════════════ */}
-      <section id="pricing" className="py-24 px-6 bg-white/40 border-y border-sand-200">
+      <section id="pricing" className="py-24 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10">
             <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Simple, Transparent Pricing</p>
@@ -605,7 +426,7 @@ export default function LandingPage() {
       {/* ══════════════════════════════════════════════════════════
           FAQ
       ══════════════════════════════════════════════════════════ */}
-      <section id="faq" className="py-24 px-6">
+      <section id="faq" className="py-24 px-6 bg-white/40 border-y border-sand-200">
         <div className="max-w-3xl mx-auto">
           <ScrollReveal>
             <div className="text-center mb-12">
@@ -616,20 +437,16 @@ export default function LandingPage() {
 
           <div className="bg-white/70 rounded-3xl border border-sand-200 shadow-warm-sm px-8 py-2">
             {[
-              { q: "Which rooms can I design with Reno Ready?",
-                a: "Reno Ready supports three room types: Bathroom, Kitchen, and Bedroom/Living. Each room has its own tailored AI prompt engine, material library, and cost model. You can add multiple rooms to a single project and generate a consolidated builder brief at the end." },
-              { q: "How much does a typical Australian renovation cost?",
-                a: "It varies significantly by room. Bathrooms typically run $15,000–$40,000. Kitchens range from $22,000–$45,000 depending on cabinetry and benchtop choices. Bedrooms are more cosmetic — usually $8,000–$28,000. Reno Ready gives you an itemised estimate per room based on current QLD/Australian market averages." },
-              { q: "Can I show this design to my builder?",
-                a: "Absolutely. The AI preview and cost breakdown are designed to start the conversation. You can download a Pro Report — a multi-page A4 PDF with your room render, materials specification, and itemised cost breakdown — and hand it directly to any builder or architect to get an accurate quote faster." },
-              { q: "How accurate is the cost estimate?",
-                a: "Our estimates use current Australian market averages for materials and labour, checked against real invoices from a 2026 Brisbane renovation. While every home is unique, the estimate gives you a realistic baseline. We also surface hidden costs — like asbestos removal, plumbing relocations, and electrical rough-ins — that most builders don't mention upfront." },
-              { q: "Does the AI understand my specific room layout?",
-                a: "Yes. When you upload a photo of your current room, our AI analyses the image to identify plumbing points, walls, windows, and structural elements — ensuring the redesign fits your actual space. Without a photo, we generate a high-quality concept room using your selected materials from scratch." },
-              { q: "What do I get for free, and what do the paid plans add?",
-                a: "Every account gets 1 free AI preview and 1 \u201cNot quite right?\u201d edit of any room, with no credit card required. Free images carry a small watermark. The 7-Day Project Pass ($19, one-time) gives you 20 renders and 10 edits in 2K, no watermark and downloadable PDF Pro Reports for 7 days. Reno Ready Pro ($49/mo, or $399/yr) is for builders, designers, agents and investors: up to 100 renders and 100 edits a month, 4K exports, client share links, your branding on reports, multi-room reports, a commercial use licence and priority support. Cancel anytime in 1-click." },
-              { q: "Can I use the images commercially?",
-                a: "With Reno Ready Pro, yes: you can use your renders in property listings, marketing, brochures and client presentations. Free and Project Pass images are for personal use, such as planning your renovation and sharing it with your builder, family and friends." },
+              { q: "How does it work?",
+                a: "Upload a photo of your bathroom, kitchen or bedroom (or try our sample), pick the finishes you like, and Reno Ready shows your own room redesigned in about 30 seconds, with an itemised cost estimate. Not quite right? Ask for a change and it updates the same image." },
+              { q: "Does it keep my room's layout?",
+                a: "Yes. It works from your photo and keeps your room's layout, walls, windows, doors and fixtures, changing only the finishes and features you choose. That's why the preview looks like your room, not someone else's." },
+              { q: "How much does a renovation cost, and how accurate is the estimate?",
+                a: "Most full bathroom renovations cost $18,000 to $28,000 (a cosmetic refresh from about $8,000), and most mid-range kitchens $25,000 to $45,000. Reno Ready prices your own choices using current Australian rates, including the extras quotes often leave out, like asbestos testing, waterproofing and moving plumbing. It's a realistic starting point; always get builder quotes before you commit." },
+              { q: "Can I show the design to my builder?",
+                a: "Yes. With the Project Pass you can download a PDF report with your render, the finishes you chose and the itemised estimate, ready to hand to any builder so they can quote faster." },
+              { q: "What's free, and what do the paid plans add?",
+                a: "Your first AI preview and one edit are free, with no credit card. The 7-Day Project Pass ($19, one-time, with a 7-day money-back guarantee) adds 20 renders and 10 edits in 2K, no watermark and PDF reports. Reno Ready Pro ($49/month) is for builders and designers: up to 100 renders and 100 edits a month, 4K exports, client share links and your branding on reports. Cancel anytime." },
             ].map(({ q, a }, i) => (
               <ScrollReveal key={q} delay={i * 0.07}>
                 <FaqItem q={q} a={a} />
@@ -644,25 +461,20 @@ export default function LandingPage() {
       ══════════════════════════════════════════════════════════ */}
       <section className="py-24 px-6 bg-charcoal">
         <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-terracotta/20 border border-terracotta/30 w-fit mx-auto mb-8">
-            <Zap size={14} className="text-terracotta" />
-            <span className="text-sm font-semibold text-terracotta">1 free preview + 1 free edit · Any room</span>
-          </div>
           <h2 className="text-4xl lg:text-5xl font-bold text-white mb-6 text-balance">
             Ready to reimagine your home?
           </h2>
-          <p className="text-xl text-white/55 mb-4">
+          <p className="text-xl text-white/55 mb-10">
             See your own room transformed, with the cost, before you spend a dollar.
           </p>
-          <p className="text-sm text-white/35 mb-10">
-            Bathrooms · Kitchens · Bedrooms — one platform, one project report.
-          </p>
-          <Link href="/builder">
-            <button className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-terracotta text-white text-lg font-bold shadow-[0_8px_32px_rgba(210,125,94,0.45)] hover:bg-terracotta-600 hover:scale-[1.02] active:scale-100 transition-all duration-200">
-              Start My Free Preview
-              <ArrowRight size={20} />
-            </button>
+          <Link href={`${ROOM_PAGES.bathroom.path}#configurator`}
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-terracotta text-white text-lg font-bold shadow-[0_8px_32px_rgba(210,125,94,0.45)] hover:bg-terracotta-600 hover:scale-[1.02] active:scale-100 transition-all duration-200">
+            Design my bathroom, free
+            <ArrowRight size={20} />
           </Link>
+          <p className="text-sm text-white/40 mt-5">
+            Or start with your <Link href={`${ROOM_PAGES.kitchen.path}#configurator`} className="underline underline-offset-2 hover:text-white/70">kitchen</Link> or <Link href={`${ROOM_PAGES.bedroom.path}#configurator`} className="underline underline-offset-2 hover:text-white/70">bedroom</Link>.
+          </p>
         </div>
       </section>
     </div>

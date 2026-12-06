@@ -43,6 +43,7 @@ import StyleLibrary from "@/components/ui/StyleLibrary";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
 import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
 import { pixel } from "@/lib/metaPixel";
+import { AddToHomeScreenPrompt } from "@/components/ui/AddToHomeScreen";
 import { StylePicker } from "@/components/builder/SurfacePicker";
 import { type ZoneId } from "@/components/ui/ZoneSwapOverlay";
 import BrushMask, { BRUSH_SIZES, type BrushMaskHandle, type BrushSize } from "@/components/builder/BrushMask";
@@ -1419,6 +1420,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // Which upgrade pop-up is open (null = none)
   const [paywall,            setPaywall]            = useState<PaywallReason | null>(null);
   const [showBriefModal,     setShowBriefModal]     = useState(false);
+  // a real AI preview arrived this visit: phones then get the "save to home screen" card
+  const [gotPreview,         setGotPreview]         = useState(false);
   const [showHygieneModal,   setShowHygieneModal]   = useState(false);
   const [activeZone,         setActiveZone]         = useState<ZoneId | null>(null);
   const [refinementNote,     setRefinementNote]     = useState("");
@@ -1843,7 +1846,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       if (!data.success) throw new Error(data.error ?? "Generation failed");
 
       keepPhoto();
-      if (data.imageUrl) pixel("Lead", { content_category: useBuilderStore.getState().roomType });
+      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); }
       setGeneratedImageUrl(data.imageUrl ?? null);
       setGenerateDescription(data.description ?? null);
       setGenerateError(null);
@@ -3273,6 +3276,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
           <span className="text-sm font-bold">Payment successful — 2K renders, edits and Pro Reports unlocked!</span>
         </div>
       )}
+
+      {/* phones, after their first preview: "Save Reno Ready to your home screen" (once per 30 days) */}
+      <AddToHomeScreenPrompt ready={gotPreview && !isGenerating && !showAuthModal && !paywall && !showBriefModal} />
 
       {showAuthModal && (
         <AuthModal

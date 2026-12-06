@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Camera, CheckCircle2, Loader2, Monitor } from "lucide-react";
 import { downsizePhoto } from "@/lib/photoDownsize";
+import { AddToHomeScreenInline } from "@/components/ui/AddToHomeScreen";
 
 type Room = "bathroom" | "kitchen" | "bedroom";
 
@@ -57,6 +58,8 @@ export default function PhotoSend({ token, room, onDesignHere }: {
         </div>
         <button type="button" onClick={() => onDesignHere(photo)}
           className="text-sm font-semibold text-charcoal/55 underline underline-offset-2">Or keep designing on this phone</button>
+        {/* they're on their phone and have just used it: the best moment to save it */}
+        <AddToHomeScreenInline className="mt-2" />
       </div>
     );
   }

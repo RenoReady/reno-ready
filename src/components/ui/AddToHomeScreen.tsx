@@ -4,8 +4,13 @@
  * "Add Reno Ready to your phone": a step-by-step guide to saving the site to
  * the home screen, where it opens like an app (see src/app/manifest.ts).
  *
- *   <AddToHomeScreenCard />   card for My Account (hidden once it's installed or dismissed)
- *   <AddToHomeScreenLink />   footer link that opens the guide in a pop-up
+ *   <AddToHomeScreenCard />    card for My Account (hidden once it's installed or dismissed)
+ *   <AddToHomeScreenLink />    footer link that opens the guide in a pop-up
+ *   <AddToHomeScreenPrompt />  phones only: a small card that slides up after their first
+ *                              preview ("Show me" opens the guide); at most once every 30 days
+ *   <AddToHomeScreenInline />  the guide in place, on the phone after it sends a photo
+ *                              to the computer (the Step 1 QR code)
+ * Each is tracked as the funnel step "a2hs" (shown / opened / not now / installed).
  *
  * It picks the right steps for the device: iPhone/iPad in Safari or another
  * browser, or Android. Where Android's browser offers it, there's a one-tap
@@ -17,6 +22,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
 import { Check, EllipsisVertical, Plus, Share, Smartphone, SquarePlus, X, Zap, BellOff, MonitorSmartphone, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/track";
 
 type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
 type Tab = "iphone" | "android";
@@ -27,6 +33,9 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = "rr_a2hs_dismissed";
+/** When the slide-up prompt was last shown or snoozed (ms); it waits 30 days after either */
+const SNOOZE_KEY = "rr_a2hs_snooze";
+const SNOOZE_MS = 30 * 86_400_000;
 const OPEN_URL = "https://www.renoready.com.au";
 /** The screen-recording demo (drop the file into public/) */
 const VIDEO_URL = "/install-guide.mp4";
@@ -159,7 +168,7 @@ function Guide() {
 
   useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as BeforeInstallPromptEvent); };
-    const onInstalled = () => setDone(true);
+    const onInstalled = () => { setDone(true); track("a2hs", { detail: "installed" }); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     QRCode.toString(OPEN_URL, { type: "svg", margin: 1, color: { dark: "#2C3E50", light: "#FFFFFF" } }).then(setQr).catch(() => {});
@@ -248,37 +257,115 @@ export function AddToHomeScreenCard({ className }: { className?: string }) {
   );
 }
 
+/** The guide in a pop-up: a bottom sheet on phones, centred on wider screens */
+function GuideModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/45 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="a2hs-title" onClick={(e) => e.stopPropagation()}
+        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-sand px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-warm-xl sm:max-w-md sm:rounded-3xl sm:p-7 md:max-w-3xl">
+        <button type="button" onClick={onClose} aria-label="Close"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/10 text-charcoal/55 hover:bg-charcoal/15">
+          <X size={16} />
+        </button>
+        <div className="mb-5 flex items-center gap-3 pr-10">
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-terracotta text-white shadow-warm-sm"><Smartphone size={20} /></span>
+          <div>
+            <h2 id="a2hs-title" className="text-lg font-bold text-charcoal">Add Reno Ready to your phone</h2>
+            <p className="text-sm text-charcoal/55">Save it to your home screen and it works like an app.</p>
+          </div>
+        </div>
+        <Guide />
+      </div>
+    </div>
+  );
+}
+
 /** Footer link that opens the guide in a pop-up */
 export function AddToHomeScreenLink({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className}>Add to your phone</button>
-      {open && (
-        <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/45 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="a2hs-title" onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-sand px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-warm-xl sm:max-w-md sm:rounded-3xl sm:p-7 md:max-w-3xl">
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close"
-              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/10 text-charcoal/55 hover:bg-charcoal/15">
-              <X size={16} />
-            </button>
-            <div className="mb-5 flex items-center gap-3 pr-10">
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-terracotta text-white shadow-warm-sm"><Smartphone size={20} /></span>
-              <div>
-                <h2 id="a2hs-title" className="text-lg font-bold text-charcoal">Add Reno Ready to your phone</h2>
-                <p className="text-sm text-charcoal/55">Save it to your home screen and it works like an app.</p>
-              </div>
-            </div>
-            <Guide />
-          </div>
-        </div>
-      )}
+      <button type="button" onClick={() => { setOpen(true); track("a2hs", { detail: "opened from footer" }); }} className={className}>Add to your phone</button>
+      {open && <GuideModal onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+function snoozed(): boolean {
+  try { return Date.now() - Number(localStorage.getItem(SNOOZE_KEY) || 0) < SNOOZE_MS; } catch { return true; }
+}
+function snooze() {
+  try { localStorage.setItem(SNOOZE_KEY, String(Date.now())); } catch { /* storage blocked */ }
+}
+
+/**
+ * Phones only: after their first preview, a small card slides up from the
+ * bottom ("Show me" opens the full guide, "Not now" hides it). Shown at most
+ * once every 30 days per device, never once it's installed, and only while
+ * `ready` (the caller keeps it back while a preview is generating or a
+ * sign-in or upgrade pop-up is open). It waits a few seconds so they see
+ * their preview first.
+ */
+export function AddToHomeScreenPrompt({ ready, delayMs = 3500 }: { ready: boolean; delayMs?: number }) {
+  const { platform, installed } = useDevice();
+  const [phase, setPhase] = useState<"waiting" | "showing" | "guide" | "gone">("waiting");
+  const eligible = platform !== "desktop" && !installed;
+
+  useEffect(() => {
+    if (phase !== "waiting" || !eligible || !ready || snoozed()) return;
+    const t = setTimeout(() => {
+      if (snoozed()) return;
+      snooze();                                  // counts as shown: not again for 30 days
+      setPhase("showing");
+      track("a2hs", { detail: "prompt shown" });
+    }, delayMs);
+    return () => clearTimeout(t);
+  }, [phase, eligible, ready, delayMs]);
+
+  if (phase === "guide") return <GuideModal onClose={() => setPhase("gone")} />;
+  if (phase !== "showing" || !ready) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-[350] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] animate-[a2hsUp_.45s_cubic-bezier(.2,.9,.3,1)]">
+      <style>{`@keyframes a2hsUp{from{transform:translateY(110%)}to{transform:none}}`}</style>
+      <div role="dialog" aria-label="Add Reno Ready to your home screen"
+        className="mx-auto flex max-w-md items-center gap-3 rounded-3xl border border-sand-200 bg-white p-4 shadow-warm-xl">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon-192.png" alt="" className="h-12 w-12 flex-shrink-0 rounded-2xl shadow-warm-sm" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold leading-snug text-charcoal">Save Reno Ready to your home screen</p>
+          <p className="text-xs leading-snug text-charcoal/55">Come back to this design in one tap.</p>
+        </div>
+        <div className="flex flex-shrink-0 flex-col items-stretch gap-1">
+          <button type="button" onClick={() => { setPhase("guide"); track("a2hs", { detail: "prompt opened" }); }}
+            className="rounded-xl bg-terracotta px-3.5 py-2 text-xs font-bold text-white shadow-warm-sm">Show me</button>
+          <button type="button" onClick={() => { setPhase("gone"); track("a2hs", { detail: "prompt not now" }); }}
+            className="rounded-xl px-3.5 py-1 text-xs font-semibold text-charcoal/50">Not now</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The guide in place: on the phone, after it has sent a photo to the computer */
+export function AddToHomeScreenInline({ className }: { className?: string }) {
+  const { installed } = useDevice();
+  useEffect(() => { if (!installed) track("a2hs", { detail: "shown after phone handoff" }); }, [installed]);
+  if (installed) return null;
+  return (
+    <section className={cn("w-full rounded-3xl border border-sand-200 bg-white/80 p-5 text-left shadow-warm-sm", className)}>
+      <div className="mb-4 flex items-center gap-3">
+        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-terracotta text-white shadow-warm-sm"><Smartphone size={18} /></span>
+        <div>
+          <h2 className="text-base font-bold text-charcoal">While you&apos;re here: add Reno Ready to this phone</h2>
+          <p className="text-xs text-charcoal/55">Next time, take the photo and design straight from your home screen.</p>
+        </div>
+      </div>
+      <Guide />
+    </section>
   );
 }

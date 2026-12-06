@@ -27,7 +27,9 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = "rr_a2hs_dismissed";
-const OPEN_URL = "https://www.renoready.com.au/?utm_source=homescreen-guide&utm_medium=qr";
+const OPEN_URL = "https://www.renoready.com.au";
+/** The screen-recording demo (drop the file into public/) */
+const VIDEO_URL = "/install-guide.mp4";
 
 function detect(): { platform: Platform; installed: boolean } {
   const ua = navigator.userAgent;
@@ -96,24 +98,42 @@ function PhoneHint({ platform }: { platform: "ios-safari" | "ios-other" | "andro
 
 function Steps({ platform }: { platform: "ios-safari" | "ios-other" | "android" }) {
   return (
-    <div className="flex items-center gap-5">
-      <ol className="flex min-w-0 flex-1 flex-col gap-3">
-        {STEPS[platform].map((s, i) => (
-          <li key={s.title} className="flex gap-3">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-terracotta/10 text-terracotta">{s.icon}</span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-charcoal"><span className="text-terracotta">{i + 1}.</span> {s.title}</span>
-              <span className="block text-xs leading-relaxed text-charcoal/55">{s.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="hidden min-[380px]:block"><PhoneHint platform={platform} /></div>
+    <ol className="flex flex-col gap-3">
+      {STEPS[platform].map((s, i) => (
+        <li key={s.title} className="flex gap-3">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-terracotta/10 text-terracotta">{s.icon}</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-charcoal"><span className="text-terracotta">{i + 1}.</span> {s.title}</span>
+            <span className="block text-xs leading-relaxed text-charcoal/55">{s.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The screen-recording demo in a phone frame: /install-guide.mp4, muted and
+ * looping. Until that file exists (or if it can't play) the phone drawing with
+ * the pulsing dot stands in.
+ */
+function DemoVideo({ platform }: { platform: "ios-safari" | "ios-other" | "android" }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <PhoneHint platform={platform} />;
+  return (
+    <div className="mx-auto w-[150px] flex-shrink-0 rounded-[26px] border-[5px] border-charcoal bg-charcoal shadow-warm-lg">
+      <video src={VIDEO_URL} autoPlay muted loop playsInline preload="metadata" aria-label="How to add Reno Ready to your home screen"
+        onError={() => setFailed(true)}
+        className="block aspect-[9/19.5] w-full rounded-[21px] bg-sand-100 object-cover" />
     </div>
   );
 }
 
-/** The guide itself: right steps for this device, the Install button where Android offers it, a QR code on a computer */
+/**
+ * The guide: demo video, iPhone / Android steps (tabbed, opening on this
+ * device's), Android's one-tap Install button where offered, and a QR code on
+ * desktop-sized screens. Side by side on wide screens, stacked on phones.
+ */
 function Guide() {
   const { platform, installed } = useDevice();
   const [chosenTab, setTab] = useState<Tab | null>(null);
@@ -127,9 +147,7 @@ function Guide() {
     const onInstalled = () => setDone(true);
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    if (detect().platform === "desktop") {
-      QRCode.toString(OPEN_URL, { type: "svg", margin: 1, color: { dark: "#2C3E50", light: "#FFFFFF" } }).then(setQr).catch(() => {});
-    }
+    QRCode.toString(OPEN_URL, { type: "svg", margin: 1, color: { dark: "#2C3E50", light: "#FFFFFF" } }).then(setQr).catch(() => {});
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
   }, []);
 
@@ -148,6 +166,8 @@ function Guide() {
     if (outcome === "accepted") setDone(true);
     setPrompt(null);
   };
+  // iPhone tab: Chrome and other iPhone browsers have the Share button in a different place
+  const steps = tab === "android" ? "android" : platform === "ios-other" ? "ios-other" : "ios-safari";
 
   return (
     <div className="flex flex-col gap-5">
@@ -157,33 +177,33 @@ function Guide() {
         ))}
       </ul>
 
-      {platform === "android" && prompt ? (
-        <button type="button" onClick={install}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-5 py-3.5 text-sm font-bold text-white shadow-warm-sm transition-colors hover:bg-terracotta-600">
-          <Smartphone size={17} /> Add Reno Ready to my home screen
-        </button>
-      ) : platform === "desktop" ? (
-        <div className="flex flex-col gap-5">
-          <div className="flex items-center gap-4 rounded-2xl border border-sand-200 bg-white p-4">
-            {qr ? <div className="h-24 w-24 flex-shrink-0" dangerouslySetInnerHTML={{ __html: qr }} /> : <div className="h-24 w-24 flex-shrink-0 rounded-lg bg-sand-100" />}
-            <p className="text-sm leading-relaxed text-charcoal/65">
-              <span className="block font-bold text-charcoal">Scan with your phone&apos;s camera</span>
-              It opens Reno Ready on your phone. Then follow the steps below for your phone.
-            </p>
-          </div>
-          <div className="flex gap-1 rounded-xl bg-sand-100 p-1" role="tablist">
+      <div className="grid items-start gap-6 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <DemoVideo platform={steps} />
+
+        <div className="flex min-w-0 flex-col gap-4">
+          {platform === "android" && prompt && (
+            <button type="button" onClick={install}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-5 py-3.5 text-sm font-bold text-white shadow-warm-sm transition-colors hover:bg-terracotta-600">
+              <Smartphone size={17} /> Add Reno Ready to my home screen
+            </button>
+          )}
+          <div className="flex gap-1 rounded-xl bg-sand-100 p-1" role="tablist" aria-label="Your phone">
             {(["iphone", "android"] as const).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
                 className={cn("flex-1 rounded-lg py-2 text-sm font-bold transition-colors", tab === t ? "bg-white text-charcoal shadow-warm-sm" : "text-charcoal/50 hover:text-charcoal/75")}>
-                {t === "iphone" ? "iPhone" : "Android"}
+                {t === "iphone" ? "iPhone (Safari)" : "Android (Chrome)"}
               </button>
             ))}
           </div>
-          <Steps platform={tab === "iphone" ? "ios-safari" : "android"} />
+          <Steps platform={steps} />
         </div>
-      ) : (
-        <Steps platform={platform} />
-      )}
+
+        {/* desktop-sized screens only */}
+        <div className="hidden w-[150px] flex-col items-center gap-2 rounded-2xl border border-sand-200 bg-white p-3 text-center md:flex">
+          {qr ? <div className="h-[124px] w-[124px]" dangerouslySetInnerHTML={{ __html: qr }} /> : <div className="h-[124px] w-[124px] rounded-lg bg-sand-100" />}
+          <p className="text-xs leading-snug text-charcoal/60"><span className="block font-bold text-charcoal">On your computer?</span>Scan to open on your phone</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -228,7 +248,7 @@ export function AddToHomeScreenLink({ className }: { className?: string }) {
       {open && (
         <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/45 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="a2hs-title" onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-sand px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-warm-xl sm:max-w-md sm:rounded-3xl sm:p-7">
+            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-sand px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-warm-xl sm:max-w-md sm:rounded-3xl sm:p-7 md:max-w-3xl">
             <button type="button" onClick={() => setOpen(false)} aria-label="Close"
               className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/10 text-charcoal/55 hover:bg-charcoal/15">
               <X size={16} />

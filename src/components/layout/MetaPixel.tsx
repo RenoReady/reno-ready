@@ -14,7 +14,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { pixel } from "@/lib/metaPixel";
-import { PLANS, FOUNDER_OFFER, type PlanKey } from "@/lib/plans";
+import { PLANS, FOUNDER_OFFER, EMAIL_OFFERS, type PlanKey } from "@/lib/plans";
 
 // public (it appears in the page for every visitor); the Vercel setting overrides it
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || "2386808522074853";
@@ -50,9 +50,10 @@ export default function MetaPixel() {
       let seen = false;
       try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch { /* storage blocked */ }
       if (!seen) {
-        let founder = false;
-        try { founder = sessionStorage.getItem("rr_px_promo") === FOUNDER_OFFER.code; } catch { /* ignore */ }
-        const value = founder && plan === FOUNDER_OFFER.plan ? FOUNDER_OFFER.price : PLANS[plan].amountCents / 100;
+        let promo = "";
+        try { promo = sessionStorage.getItem("rr_px_promo") ?? ""; } catch { /* ignore */ }
+        const offer = [FOUNDER_OFFER, ...Object.values(EMAIL_OFFERS)].find((o) => o.code === promo && o.plan === plan);
+        const value = offer ? offer.price : PLANS[plan].amountCents / 100;
         pixel("Purchase", { value, currency: "AUD", content_name: plan });
       }
     }

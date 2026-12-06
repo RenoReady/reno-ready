@@ -110,7 +110,7 @@ const jsonLd = {
     "offers": [
       { "@type": "Offer", "name": "Free",               "price": "0",   "priceCurrency": "AUD", "description": "1 AI preview and 1 edit, no credit card required" },
       { "@type": "Offer", "name": "7-Day Project Pass", "price": "19",  "priceCurrency": "AUD", "description": "One-time: 20 renders and 10 edits in 2K plus PDF Pro Reports, for 7 days" },
-      { "@type": "Offer", "name": "Reno Ready Pro",     "price": "49",  "priceCurrency": "AUD", "description": "Monthly: up to 500 2K renders and 500 edits a month, 4K exports, multi-room reports, commercial use licence" },
+      { "@type": "Offer", "name": "Reno Ready Pro",     "price": "49",  "priceCurrency": "AUD", "description": "Monthly: up to 100 2K renders and 100 edits a month, 4K exports, multi-room reports, commercial use licence" },
       { "@type": "Offer", "name": "Reno Ready Pro (annual)", "price": "399", "priceCurrency": "AUD", "description": "Yearly: everything in Pro" },
     ],
   },
@@ -584,7 +584,7 @@ export default function LandingPage() {
               { q: "Does the AI understand my specific room layout?",
                 a: "Yes. When you upload a photo of your current room, our AI analyses the image to identify plumbing points, walls, windows, and structural elements — ensuring the redesign fits your actual space. Without a photo, we generate a high-quality concept room using your selected materials from scratch." },
               { q: "What do I get for free, and what do the paid plans add?",
-                a: "Every account gets 1 free AI preview and 1 \u201cNot quite right?\u201d edit of any room, with no credit card required. Free images carry a small watermark. The 7-Day Project Pass ($19, one-time) gives you 20 renders and 10 edits in 2K, no watermark and downloadable PDF Pro Reports for 7 days. Reno Ready Pro ($49/mo, or $399/yr) is for builders, designers, agents and investors: up to 500 renders and 500 edits a month, 4K exports, client share links, your branding on reports, multi-room reports, a commercial use licence and priority support. Cancel anytime in 1-click." },
+                a: "Every account gets 1 free AI preview and 1 \u201cNot quite right?\u201d edit of any room, with no credit card required. Free images carry a small watermark. The 7-Day Project Pass ($19, one-time) gives you 20 renders and 10 edits in 2K, no watermark and downloadable PDF Pro Reports for 7 days. Reno Ready Pro ($49/mo, or $399/yr) is for builders, designers, agents and investors: up to 100 renders and 100 edits a month, 4K exports, client share links, your branding on reports, multi-room reports, a commercial use licence and priority support. Cancel anytime in 1-click." },
               { q: "Can I use the images commercially?",
                 a: "With Reno Ready Pro, yes: you can use your renders in property listings, marketing, brochures and client presentations. Free and Project Pass images are for personal use, such as planning your renovation and sharing it with your builder, family and friends." },
             ].map(({ q, a }, i) => (

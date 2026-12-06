@@ -58,13 +58,13 @@ export function checkoutNudgeEmail({ plan, name, userId, back, founderLeft }: Nu
     : isPro ? "Still thinking about Pro?" : "Finish planning your reno";
 
   const lead = offer
-    ? `You started signing up for Reno Ready Pro but didn&#39;t finish. Fair enough: it&#39;s a new tool. So here&#39;s a better reason: the first ${FOUNDER_OFFER.spots} Pro members pay <strong>$${FOUNDER_OFFER.price} a month instead of $${PRO_PRICING.monthly.price}</strong>, and that price stays for as long as you stay subscribed. There ${founderLeft === 1 ? "is 1 spot" : `are ${founderLeft} spots`} left.`
+    ? `You started signing up for Reno Ready Pro but didn&#39;t finish. Fair enough: it&#39;s a new tool. So here&#39;s a better reason: the first ${FOUNDER_OFFER.spots} Pro members pay <strong>$${FOUNDER_OFFER.price} a month instead of $${PRO_PRICING.monthly.price}</strong> for their first ${FOUNDER_OFFER.months} months. There ${founderLeft === 1 ? "is 1 spot" : `are ${founderLeft} spots`} left.`
     : isPro
       ? `You started signing up for Reno Ready Pro but didn&#39;t finish. Everything is still there: up to ${PLAN_CARDS.pro.features[0].replace(/^Up to /, "")}, client share links and reports with your branding.`
       : `You were one step from the 7-Day Project Pass: ${PLAN_CARDS.pass.pitch.replace(/\.$/, "")}. Your saved designs are waiting for you.`;
 
   const cta = offer ? "Claim a founding spot" : isPro ? "Go Pro" : "Get the 7-Day Pass";
-  const footnote = isPro ? "No contract. Cancel anytime in 1-click from My Account." : "One-time payment. Nothing renews.";
+  const footnote = isPro ? "No contract. Cancel anytime in 1-click from My Account." : "One-time payment. Nothing renews. 7-day money-back guarantee.";
 
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:24px 12px;background:#F5F0E6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2C3E50;">

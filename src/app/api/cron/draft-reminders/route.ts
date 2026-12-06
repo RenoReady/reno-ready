@@ -3,7 +3,8 @@
  *
  * Vercel sends "Authorization: Bearer $CRON_SECRET". The admin can also open
  * it while signed in; add ?dry=1 to see who would be emailed without sending.
- * After the reminders it sends the admin's daily health email (src/lib/healthReport.ts),
+ * After the reminders it emails Project Pass holders whose Pass ends in the next
+ * day (src/lib/passEnding.ts), then sends the admin's daily health email (src/lib/healthReport.ts),
  * and on the 1st of a month the monthly (and quarterly / yearly) report
  * (src/lib/periodReport.ts). The admin can send a report on demand with
  * ?report=month (or quarter / year): that sends only the report.
@@ -13,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/config";
 import { runDraftReminders } from "@/lib/reminders";
+import { runPassEndingEmails } from "@/lib/passEnding";
 import { sendHealthEmail } from "@/lib/healthReport";
 import { sendDuePeriodReports, sendPeriodReport, type PeriodKind } from "@/lib/periodReport";
 
@@ -42,11 +44,14 @@ export async function GET(req: NextRequest) {
   const dryRun = req.nextUrl.searchParams.get("dry") === "1";
   const result = await runDraftReminders({ dryRun });
   console.info("[reminders]", JSON.stringify(result));
+  // Project Passes ending in the next day: one opt-in offer email each
+  const passEnding = await runPassEndingEmails({ dryRun });
+  console.info("[pass-ending]", JSON.stringify(passEnding));
   // then the admin's daily health email (not on a dry run)
   const health = dryRun ? { sent: false, error: "dry run" } : await sendHealthEmail();
   console.info("[health]", JSON.stringify(health));
   // on the 1st of a month: last month's report (plus quarter / year when they end)
   const periods = dryRun ? { sent: false, error: "dry run" } : await sendDuePeriodReports();
   if (periods.error !== "nothing due") console.info("[period-report]", JSON.stringify(periods));
-  return NextResponse.json({ ...result, health, periods });
+  return NextResponse.json({ ...result, passEnding, health, periods });
 }

@@ -65,6 +65,8 @@ export interface HealthSummary {
   outreach: { source: string; people: number }[];
   /** Why people who added a photo in the last 24 hours didn't get a preview */
   stopped: { reason: string; people: number }[];
+  /** The home-screen guide in the last 24 hours: people per outcome (shown, opened, not now, installed…) */
+  homeScreen: { what: string; people: number }[];
   money: MoneySnapshot | { error: string };
   /** People who had their design emailed to them ("Email it to me"), last 24 hours */
   emailLeads: { email: string; room: string | null; estimate: string | null; source?: string | null }[];
@@ -166,6 +168,14 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
     signupTimes: byTimeOfDay(newUsers.map((u) => u.created_at)),
     avg7, sources: countSources(people).slice(0, 6), outreach,
     stopped: stopReasons(people),
+    homeScreen: (() => {
+      const m = new Map<string, Set<string>>();
+      for (const p of people) for (const e of p.events) if (e.step === "a2hs" && e.detail) {
+        if (!m.has(e.detail)) m.set(e.detail, new Set());
+        m.get(e.detail)!.add(p.key);
+      }
+      return [...m].map(([what, who]) => ({ what, people: who.size })).sort((a, b) => b.people - a.people);
+    })(),
     money: await moneySnapshot(ADMIN_EMAIL, now - DAY),
     emailLeads: await recentEmailLeads(since),
   };
@@ -234,6 +244,7 @@ export function healthEmail(h: HealthSummary) {
     ${h.failures.length ? `<p style="margin:10px 0 0;font-size:12px;color:#B42318;">Errors: ${h.failures.map(esc).join(" · ")}</p>` : ""}
     <p style="margin:20px 0 6px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6B7480;">How far people got</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${funnelRows}</table>
+    ${h.homeScreen.length ? `${heading("Home-screen guide")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.homeScreen.map((r) => row(esc(r.what), r.people)).join("")}</table>` : ""}
     ${h.stopped.length ? `${heading("Why people stopped (added a photo, no preview)")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.stopped.map((r) => row(esc(r.reason), r.people)).join("")}</table>` : ""}
     ${heading("Where visitors came from")}
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${sourceRows}</table>
@@ -255,6 +266,7 @@ export function healthEmail(h: HealthSummary) {
     ...(h.emailLeads.length ? [`New email leads (${h.emailLeads.length}):`, ...h.emailLeads.map((l) => `  ${l.email} (${leadLabel(l)})`), ""] : []),
     "error" in h.money ? `Stripe: ${h.money.error}`
       : `Money: ${h.money.newPayments} new payments (${formatAUD(h.money.newRevenue / 100)}) · ${h.money.active} active subscriptions · MRR ${formatAUD(h.money.mrr / 100)} · ${h.money.cancelled} cancelled`, "",
+    ...(h.homeScreen.length ? ["Home-screen guide:", ...h.homeScreen.map((r) => `  ${r.what}: ${r.people}`), ""] : []),
     ...(h.stopped.length ? ["Why people stopped (added a photo, no preview):", ...h.stopped.map((r) => `  ${r.reason}: ${r.people}`), ""] : []),
     "Where visitors came from:", ...h.sources.map((r) => `  ${r.source}: ${r.people}`),
     ...(h.outreach.length ? ["Outreach email clicks (last 7 days):", ...h.outreach.map((r) => `  ${r.source}: ${r.people}`)] : []), "",

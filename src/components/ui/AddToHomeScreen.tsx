@@ -13,9 +13,9 @@
  * a phone, with tabs for both kinds of phone.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
-import { Check, EllipsisVertical, Plus, Share, Smartphone, SquarePlus, X, Zap, BellOff, MonitorSmartphone } from "lucide-react";
+import { Check, EllipsisVertical, Plus, Share, Smartphone, SquarePlus, X, Zap, BellOff, MonitorSmartphone, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
@@ -119,12 +119,27 @@ function Steps({ platform }: { platform: "ios-safari" | "ios-other" | "android" 
  */
 function DemoVideo({ platform }: { platform: "ios-safari" | "ios-other" | "android" }) {
   const [failed, setFailed] = useState(false);
+  const [sound, setSound] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
   if (failed) return <PhoneHint platform={platform} />;
+  // browsers only autoplay muted video, so sound is one tap away (and restarts it from the beginning)
+  const toggleSound = () => {
+    const v = ref.current;
+    if (!v) return;
+    const on = !sound;
+    v.muted = !on;
+    if (on) { v.currentTime = 0; void v.play().catch(() => {}); }
+    setSound(on);
+  };
   return (
-    <div className="mx-auto w-[150px] flex-shrink-0 rounded-[26px] border-[5px] border-charcoal bg-charcoal shadow-warm-lg">
-      <video src={VIDEO_URL} autoPlay muted loop playsInline preload="metadata" aria-label="How to add Reno Ready to your home screen"
-        onError={() => setFailed(true)}
-        className="block aspect-[9/19.5] w-full rounded-[21px] bg-sand-100 object-cover" />
+    <div className="relative mx-auto w-[150px] flex-shrink-0 rounded-[26px] border-[5px] border-charcoal bg-charcoal shadow-warm-lg">
+      <video ref={ref} src={VIDEO_URL} autoPlay muted loop playsInline preload="metadata" aria-label="How to add Reno Ready to your home screen"
+        onError={() => setFailed(true)} onClick={toggleSound}
+        className="block aspect-[9/19.5] w-full cursor-pointer rounded-[21px] bg-sand-100 object-cover" />
+      <button type="button" onClick={toggleSound} aria-label={sound ? "Turn sound off" : "Turn sound on"}
+        className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-charcoal/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+        {sound ? <Volume2 size={12} /> : <VolumeX size={12} />} {sound ? "Sound on" : "Tap for sound"}
+      </button>
     </div>
   );
 }

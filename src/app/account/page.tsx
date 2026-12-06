@@ -18,6 +18,7 @@ import BrandForm from "@/components/account/BrandForm";
 import ProjectPlanner from "@/components/account/ProjectPlanner";
 import EmailPrefs from "@/components/account/EmailPrefs";
 import DeleteAccount from "@/components/account/DeleteAccount";
+import { AddToHomeScreenCard } from "@/components/ui/AddToHomeScreen";
 import AuthModal from "@/components/auth/AuthModal";
 import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
@@ -291,6 +292,9 @@ export default function AccountPage() {
             <MessageSquare size={18} /> Send my brief to a builder
           </Link>
         </section>
+
+        {/* ── Save to the phone's home screen (hidden once added or dismissed) ── */}
+        <AddToHomeScreenCard />
 
         {/* ── Whole-home project ──────────────────────────────── */}
         {drafts && drafts.length > 0 && (

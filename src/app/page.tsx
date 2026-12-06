@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, Sparkles, DollarSign, Users, CheckCircle2,
+  ArrowRight, Sparkles, DollarSign, CheckCircle2, Check, X, Clock,
   ChevronDown, FileText,
   Zap, TriangleAlert, Home,
   Bath, ChefHat, BedDouble,
@@ -364,45 +364,88 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════
-          HOW IT WORKS
+          THE OLD WAY vs THE RENO READY WAY (keeps the #how-it-works anchor for the nav)
       ══════════════════════════════════════════════════════════ */}
       <section id="how-it-works" className="py-24 px-6 bg-white/40 border-y border-sand-200">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           <ScrollReveal>
             <div className="text-center mb-14">
-              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Simple Process</p>
-              <h2 className="text-4xl font-bold text-charcoal mb-4">From idea to builder in minutes</h2>
+              <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Why Reno Ready</p>
+              <h2 className="text-4xl font-bold text-charcoal mb-4 text-balance">Stop guessing what your reno will look like</h2>
+              <p className="text-lg text-charcoal/55 max-w-xl mx-auto">
+                The difference between &ldquo;I hope it looks good&rdquo; and knowing before you spend a dollar.
+              </p>
             </div>
           </ScrollReveal>
-          <div className="grid md:grid-cols-3 gap-6">
+
+          <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
             {[
               {
-                n: "01", icon: Sparkles, title: "Choose Your Room & Style",
-                desc: "Select your room type — bathroom, kitchen, or bedroom. Choose your materials, upload a photo, and configure finishes. Repeat for each room in your project.",
+                old: true, label: "The old way",
+                items: [
+                  "Pay a designer hundreds for concept drawings",
+                  "Wait days or weeks for drawings and quotes",
+                  "Hold a tile sample to the wall and try to imagine it",
+                  "Pinterest photos of someone else's house",
+                  "Cost surprises after you've signed",
+                ],
               },
               {
-                n: "02", icon: DollarSign, title: "See the Preview & Cost",
-                desc: "Get an AI-generated render and an itemised cost estimate per room, based on current Australian market rates — including the hidden trade costs most builders won't tell you upfront.",
+                old: false, label: "The Reno Ready way",
+                items: [
+                  "First preview free, then $19 for a whole project",
+                  "Your room redesigned in about 30 seconds",
+                  "Swap tiles, vanities and benchtops as often as you like",
+                  "See it on your actual room, from your own photo",
+                  "An itemised cost estimate before you call a builder",
+                ],
               },
-              {
-                n: "03", icon: Users, title: "Share Your Builder Brief",
-                desc: "Send your brief to a trusted local builder we work with, who can come out and quote with confidence. Or download the multi-room PDF report and take it to your own builder.",
-              },
-            ].map(({ n, icon: Icon, title, desc }, i) => (
-              <ScrollReveal key={n} delay={i * 0.14}>
-                <div className="flex flex-col gap-5 p-8 rounded-3xl bg-white/60 border border-sand-200 shadow-warm-sm h-full">
-                  <span className="text-xs font-bold text-terracotta/60 tracking-widest uppercase">Step {n}</span>
-                  <div className="w-12 h-12 rounded-2xl bg-terracotta/10 flex items-center justify-center">
-                    <Icon size={22} className="text-terracotta" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-charcoal mb-2">{title}</h3>
-                    <p className="text-charcoal/60 leading-relaxed">{desc}</p>
-                  </div>
+            ].map(({ old, label, items }, i) => (
+              <ScrollReveal key={label} delay={i * 0.12}>
+                <div className={`border-t-2 pt-6 ${old ? "border-charcoal/10" : "border-charcoal"}`}>
+                  <p className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest mb-5 ${old ? "text-red-600" : "text-emerald-700"}`}>
+                    {old ? <X size={15} strokeWidth={2.5} /> : <Check size={15} strokeWidth={2.5} />} {label}
+                  </p>
+                  <ul className="flex flex-col gap-3.5">
+                    {items.map((t) => (
+                      <li key={t} className={`flex items-start gap-3 ${old ? "text-charcoal/55" : "text-charcoal/80 font-medium"}`}>
+                        {old
+                          ? <X size={17} className="mt-0.5 flex-shrink-0 text-red-500" />
+                          : <Check size={17} className="mt-0.5 flex-shrink-0 text-emerald-600" />}
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </ScrollReveal>
             ))}
           </div>
+
+          <div className="mt-16 grid sm:grid-cols-3 gap-10 sm:gap-6">
+            {[
+              { icon: Clock,      big: "~30s", label: "Per photorealistic preview", sub: "Not days or weeks. See it straight away." },
+              { icon: DollarSign, big: "$0",   label: "To try it on your room",     sub: "Your first preview is free. No credit card." },
+              { icon: FileText,   big: "$19",  label: "For a whole project",        sub: "20 renders, 10 edits and PDF reports for 7 days." },
+            ].map(({ icon: Icon, big, label, sub }, i) => (
+              <ScrollReveal key={label} delay={i * 0.1}>
+                <div className="flex flex-col items-center text-center">
+                  <Icon size={22} className="text-terracotta mb-3" />
+                  <p className="text-5xl font-bold tracking-tight text-charcoal mb-2">{big}</p>
+                  <p className="text-sm font-semibold text-charcoal/80">{label}</p>
+                  <p className="text-xs text-charcoal/50 mt-1">{sub}</p>
+                </div>
+              </ScrollReveal>
+            ))}
+          </div>
+
+          <ScrollReveal delay={0.2}>
+            <div className="mt-14 flex justify-center">
+              <Link href="/bathroom#configurator"
+                className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-7 py-4 text-base font-bold text-white shadow-warm-lg transition-all hover:bg-terracotta-600">
+                Try it on your room, free <ArrowRight size={18} />
+              </Link>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 

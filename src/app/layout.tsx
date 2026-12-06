@@ -20,6 +20,8 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // the phone's status bar and browser chrome match the site's sand background
+  themeColor: "#F5F0E8",
 };
 
 const SITE_TITLE       = "Reno Ready | Design Your Dream Renovation in Seconds";
@@ -34,6 +36,8 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: "Reno Ready",
+  // saved to an iPhone home screen: opens full screen with this name (see app/manifest.ts)
+  appleWebApp: { capable: true, title: "Reno Ready", statusBarStyle: "default" },
   keywords: [
     "bathroom renovation Australia",
     "bathroom design tool",

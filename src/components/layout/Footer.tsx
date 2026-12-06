@@ -7,6 +7,7 @@
  */
 
 import Link from "next/link";
+import { AddToHomeScreenLink } from "@/components/ui/AddToHomeScreen";
 import { usePathname } from "next/navigation";
 
 const HIDDEN = [/^\/builder/, /^\/(bathroom|kitchen|bedroom)(\/|$)/, /^\/s\//, /^\/admin/, /^\/account\/approval/, /^\/preview/, /^\/connect/, /^\/auth/];
@@ -46,6 +47,7 @@ export default function Footer() {
         </div>
         <nav aria-label="Site" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-charcoal/40">
           {SITE.map((s) => <Link key={s.href} href={s.href} className={link}>{s.label}</Link>)}
+          <AddToHomeScreenLink className={link} />
         </nav>
         <p className="text-xs text-charcoal/30 border-t border-sand-200 pt-4">
           Cost estimates are indicative only and based on current Australian market averages. Always obtain qualified builder quotes before committing to a renovation.

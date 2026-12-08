@@ -37,8 +37,8 @@ const DISMISS_KEY = "rr_a2hs_dismissed";
 const SNOOZE_KEY = "rr_a2hs_snooze";
 const SNOOZE_MS = 30 * 86_400_000;
 const OPEN_URL = "https://www.renoready.com.au";
-/** The screen-recording demo (drop the file into public/) */
-const VIDEO_URL = "/install-guide.mp4";
+/** The walkthrough videos (made in marketing/showreel/install-guide) */
+const VIDEO_URL = { iphone: "/install-guide.mp4", android: "/install-guide-android.mp4" } as const;
 
 function detect(): { platform: Platform; installed: boolean } {
   const ua = navigator.userAgent;
@@ -122,7 +122,7 @@ function Steps({ platform }: { platform: "ios-safari" | "ios-other" | "android" 
 }
 
 /**
- * The screen-recording demo in a phone frame: /install-guide.mp4, muted and
+ * The walkthrough video in a phone frame (the iPhone or Android one), muted and
  * looping. Until that file exists (or if it can't play) the phone drawing with
  * the pulsing dot stands in.
  */
@@ -142,7 +142,7 @@ function DemoVideo({ platform }: { platform: "ios-safari" | "ios-other" | "andro
   };
   return (
     <div className="relative mx-auto w-[150px] flex-shrink-0 rounded-[26px] border-[5px] border-charcoal bg-charcoal shadow-warm-lg">
-      <video ref={ref} src={VIDEO_URL} autoPlay muted loop playsInline preload="metadata" aria-label="How to add Reno Ready to your home screen"
+      <video ref={ref} src={VIDEO_URL[platform === "android" ? "android" : "iphone"]} autoPlay muted loop playsInline preload="metadata" aria-label="How to add Reno Ready to your home screen"
         onError={() => setFailed(true)} onClick={toggleSound}
         className="block aspect-[9/19.5] w-full cursor-pointer rounded-[21px] bg-sand-100 object-cover" />
       <button type="button" onClick={toggleSound} aria-label={sound ? "Turn sound off" : "Turn sound on"}
@@ -202,7 +202,7 @@ function Guide() {
       </ul>
 
       <div className="grid items-start gap-6 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <DemoVideo platform={steps} />
+        <DemoVideo key={steps === "android" ? "android" : "iphone"} platform={steps} />
 
         <div className="flex min-w-0 flex-col gap-4">
           {platform === "android" && prompt && (

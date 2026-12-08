@@ -1,5 +1,7 @@
 // Soundtrack for the "Add to home screen" video: calm music (76 BPM, F major)
 // plus taps, swooshes, a pop and chimes timed to index.html. Writes audio.wav.
+// ANDROID=1: the Android version (android.html): no list-scroll swoosh, writes android-audio.wav.
+const ANDROID = !!process.env.ANDROID;
 const fs = require("fs");
 const SR = 48000, DUR = 26, N = SR * DUR;
 const L = new Float32Array(N), R = new Float32Array(N);
@@ -86,7 +88,7 @@ function chime(t0, notes, lvl) {
 chime(0.25, [77, 81, 84], .09);           // intro: F A C
 [6.6, 12.3, 16.7, 20.4].forEach(tap);      // the four taps
 swoosh(6.85, .8, .5, 1);                  // share sheet up
-swoosh(9.0, 1.4, .18, -1);                // scrolling the list
+if (!ANDROID) swoosh(9.0, 1.4, .18, -1);  // scrolling the share list (iPhone only)
 swoosh(12.95, .75, .45, -1);              // Add to Home Screen page slides in
 swoosh(17.2, .9, .4, 1);                  // to the home screen
 pop(18.12);                               // icon appears
@@ -105,5 +107,5 @@ buf.write("RIFF", 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write("WAVEfmt ", 8)
 buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28);
 buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) { buf.writeInt16LE(Math.round(L[i] * norm * 32767), 44 + i * 4); buf.writeInt16LE(Math.round(R[i] * norm * 32767), 46 + i * 4); }
-fs.writeFileSync(__dirname + "/audio.wav", buf);
+fs.writeFileSync(__dirname + (ANDROID ? "/android-audio.wav" : "/audio.wav"), buf);
 console.log("audio.wav written, peak normalised from", peak.toFixed(3));

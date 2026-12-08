@@ -302,6 +302,24 @@ export const BUILDER_TIERS: Record<BuilderTier["id"], BuilderTier> = {
   },
 };
 
+/**
+ * Pro as shown on the homeowner tab: the same plan and checkout as Starter,
+ * described for whole-home renovations. It sits beside the $19 Pass, which
+ * stays the highlighted pick.
+ */
+export const HOMEOWNER_PRO = {
+  name: "Reno Ready Pro",
+  tagline: "For whole-home renovations: several rooms over several months.",
+  features: [
+    `Up to ${TIER_LIMITS.pro.renders} 2K renders and ${TIER_LIMITS.pro.edits} edits a month`,
+    "Multi-room PDF Pro Reports for your builder",
+    "4 design variations per click",
+    "4K images to print or share",
+    "Before/after share links for family and trades",
+    "Cancel anytime in 1-click",
+  ],
+};
+
 /** Waitlist sources for the coming-soon tiers (email_leads.source) */
 export const WAITLIST_TIERS = ["pro_builder", "studio"] as const;
 export type WaitlistTier = (typeof WAITLIST_TIERS)[number];

@@ -2,7 +2,8 @@
 
 /**
  * PricingPlans — the pricing section, in two tabs:
- *   For Homeowners          Free + 7-Day Project Pass, and their comparison table
+ *   For Homeowners          Free + 7-Day Project Pass (highlighted) + Pro for whole-home
+ *                           renovations, and the comparison table
  *   For Builders & Tradies  Starter (today's Pro, monthly or yearly) + Pro Builder
  *                           and Studio, which are coming soon and take waitlist sign-ups
  *
@@ -15,7 +16,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Crown, Sparkles, ArrowRight, BadgeCheck, ShieldCheck, Lock, Home, HardHat, Clock, Loader2, Mail } from "lucide-react";
 import BuyButton from "@/components/ui/BuyButton";
-import { BUILDER_TIERS, FOUNDER_OFFER, PLAN_CARDS, PLAN_COMPARISON, PRO_PRICING, TIER_LIMITS, type Audience, type BuilderTier, type WaitlistTier } from "@/lib/plans";
+import { BUILDER_TIERS, FOUNDER_OFFER, HOMEOWNER_PRO, PLAN_CARDS, PLAN_COMPARISON, PRO_PRICING, TIER_LIMITS, type Audience, type BuilderTier, type WaitlistTier } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 type Billing = "monthly" | "annual";
@@ -139,22 +140,28 @@ function PassCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Pro, with its monthly/yearly switch. On the builder tab it's called Starter. */
-function ProCard({ billing, setBilling, asStarter = false, founder = null }: {
-  billing: Billing; setBilling: (b: Billing) => void; asStarter?: boolean; founder?: FounderInfo | null;
+/**
+ * Pro, with its monthly/yearly switch. One plan, worded three ways:
+ *   pro        the upgrade pop-up
+ *   starter    the builder tab ("Starter")
+ *   homeowner  the homeowner tab (whole-home renovations)
+ */
+function ProCard({ billing, setBilling, variant = "pro", founder = null }: {
+  billing: Billing; setBilling: (b: Billing) => void; variant?: "pro" | "starter" | "homeowner"; founder?: FounderInfo | null;
 }) {
   const pro = PRO_PRICING[billing];
   const card = PLAN_CARDS.pro, starter = BUILDER_TIERS.starter;
+  const asStarter = variant === "starter", forHome = variant === "homeowner";
   return (
     <div className="relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-charcoal p-6 text-white shadow-warm-xl">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-300 via-terracotta to-amber-300" />
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-terracotta/20 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-300"><Crown size={14} /> {asStarter ? starter.name : card.name}</p>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/75">{asStarter ? "Available now" : "For pros"}</span>
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-300"><Crown size={14} /> {asStarter ? starter.name : forHome ? HOMEOWNER_PRO.name : card.name}</p>
+          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/75">{asStarter ? "Available now" : forHome ? "Whole home" : "For pros"}</span>
         </div>
-        <p className="mt-1 text-sm text-white/60 min-h-[2.5rem]">{asStarter ? starter.tagline : card.tagline}</p>
+        <p className="mt-1 text-sm text-white/60 min-h-[2.5rem]">{asStarter ? starter.tagline : forHome ? HOMEOWNER_PRO.tagline : card.tagline}</p>
       </div>
       <div className="relative">
         <div className="flex items-end gap-1.5">
@@ -164,6 +171,9 @@ function ProCard({ billing, setBilling, asStarter = false, founder = null }: {
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-white/55">
           {pro.sub}
           {billing === "annual" && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">{PRO_PRICING.annual.saving}</span>}
+          {billing === "annual" && forHome && (
+            <button type="button" onClick={() => setBilling("monthly")} className="text-white/60 underline underline-offset-2 hover:text-white">Pay monthly</button>
+          )}
           {billing === "monthly" && (
             <button type="button" onClick={() => setBilling("annual")} className="text-amber-300 underline underline-offset-2 hover:text-amber-200">Save $189 yearly</button>
           )}
@@ -177,7 +187,7 @@ function ProCard({ billing, setBilling, asStarter = false, founder = null }: {
       </div>
       <div className="relative flex-1">
         <p className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-white/40">{asStarter ? "Includes" : "Everything in the pass, plus"}</p>
-        <ul className="flex flex-col gap-2.5">{card.features.map((f) => <Feature key={f} dark>{f}</Feature>)}</ul>
+        <ul className="flex flex-col gap-2.5">{(forHome ? HOMEOWNER_PRO.features : card.features).map((f) => <Feature key={f} dark>{f}</Feature>)}</ul>
       </div>
       <div className="relative flex flex-col gap-1.5">
         <BuyButton plan={pro.plan} variant="light"
@@ -308,7 +318,7 @@ function ComparisonTable({ columns }: { columns: ("free" | "pass" | "pro")[] }) 
 function TrustRow({ subscription }: { subscription: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-sm font-semibold text-charcoal/60">
-      <span className="flex items-center gap-2"><BadgeCheck size={16} className="text-terracotta" /> {subscription ? "No contracts, cancel anytime in 1-click" : "One-off payment, nothing renews"}</span>
+      <span className="flex items-center gap-2"><BadgeCheck size={16} className="text-terracotta" /> {subscription ? "No contracts, cancel anytime in 1-click" : "Pass: one-off, nothing renews"}</span>
       <span className="flex items-center gap-2"><Lock size={15} className="text-terracotta" /> Secure checkout with Stripe</span>
       <span className="flex items-center gap-2"><ShieldCheck size={16} className="text-terracotta" /> {subscription ? "Try it free before you pay" : "7-day money-back guarantee"}</span>
     </div>
@@ -316,17 +326,19 @@ function TrustRow({ subscription }: { subscription: boolean }) {
 }
 
 function HomeownerPlans({ showTable, onBuilders }: { showTable: boolean; onBuilders: () => void }) {
+  const [billing, setBilling] = useState<Billing>("monthly");
   return (
     <>
-      <div className="mx-auto grid w-full max-w-4xl items-stretch gap-5 md:grid-cols-2">
+      <div className="grid items-stretch gap-5 md:grid-cols-3">
         <FreeCard />
         <PassCard />
+        <ProCard billing={billing} setBilling={setBilling} variant="homeowner" />
       </div>
-      {showTable && <div className="mx-auto w-full max-w-4xl"><ComparisonTable columns={["free", "pass"]} /></div>}
+      {showTable && <ComparisonTable columns={["free", "pass", "pro"]} />}
       <div className="flex flex-col items-center gap-3">
         <TrustRow subscription={false} />
         <p className="text-center text-xs text-charcoal/40">
-          Prices in AUD. The Project Pass is a one-off payment for 7 days of access.
+          Prices in AUD. The Project Pass is a one-off payment for 7 days of access. Pro includes up to {TIER_LIMITS.pro.renders} renders and {TIER_LIMITS.pro.edits} edits each calendar month and renews automatically until you cancel.
           {" "}By buying a plan you agree to our <Link href="/terms" className="underline underline-offset-2 hover:text-charcoal/70">Terms of Use</Link>.
         </p>
         <button type="button" onClick={onBuilders} className="text-sm font-semibold text-charcoal/60 underline underline-offset-2 hover:text-charcoal">
@@ -343,7 +355,7 @@ function BuilderPlans({ founder, onHomeowners }: { founder: FounderInfo | null; 
     <>
       <div className="flex justify-center"><BillingSwitch billing={billing} onChange={setBilling} /></div>
       <div className="grid items-stretch gap-5 md:grid-cols-3">
-        <ProCard billing={billing} setBilling={setBilling} asStarter founder={founder} />
+        <ProCard billing={billing} setBilling={setBilling} variant="starter" founder={founder} />
         <ComingSoonCard tier={BUILDER_TIERS.pro_builder} highlight />
         <ComingSoonCard tier={BUILDER_TIERS.studio} />
       </div>

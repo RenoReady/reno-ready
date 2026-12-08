@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Add Reno Ready to your home screen (Android)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--sand:#F5F0E8;--charcoal:#2C3E50;--terra:#D27D5E;--m-blue:#0B57D0;--line:#E1E3E1}
+html,body{width:720px;height:1560px;overflow:hidden;background:#000}
+body{font-family:"Roboto","Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#1f1f1f}
+#screen{position:absolute;inset:0;overflow:hidden;background:#fff}
+.layer{position:absolute;inset:0}
+
+/* Android status bar + gesture bar */
+.status{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:6px 40px 0;font-size:26px;font-weight:500;z-index:5;color:#1f1f1f}
+.status .r{display:flex;gap:12px;align-items:center}
+.sig{width:26px;height:26px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.wifi{width:30px;height:24px;background:currentColor;clip-path:polygon(50% 100%,0 25%,20% 5%,50% 0,80% 5%,100% 25%)}
+.bat{width:16px;height:28px;border-radius:3px;background:currentColor}
+.gest{position:absolute;left:50%;bottom:16px;width:190px;height:8px;margin-left:-95px;border-radius:4px;background:rgba(0,0,0,.45);z-index:6}
+
+/* Chrome */
+#chrome{position:absolute;left:0;right:0;top:64px;height:118px;background:#fff;display:flex;align-items:center;gap:16px;padding:0 18px 0 28px;border-bottom:1px solid var(--line)}
+#omni{flex:1;height:84px;border-radius:42px;background:#EFF1F3;display:flex;align-items:center;gap:16px;padding:0 28px;font-size:30px;color:#1f1f1f}
+#omni .tune{width:30px;height:30px;border:3px solid #444;border-radius:50%;position:relative}
+#omni .tune:after{content:"";position:absolute;left:8px;top:8px;width:8px;height:8px;background:#444;border-radius:50%}
+.tabs{width:46px;height:46px;border:3.5px solid #444;border-radius:9px;display:grid;place-items:center;font-size:22px;font-weight:700;color:#444}
+#menuBtn{position:relative;width:60px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+#menuBtn i{width:9px;height:9px;border-radius:50%;background:#444;display:block}
+.ring{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:5px solid var(--terra);opacity:0}
+#page{position:absolute;left:0;top:182px;width:720px;height:1378px;background:url(site-android.png) top center/720px auto no-repeat}
+
+/* Chrome's ⋮ menu */
+#menu{position:absolute;right:16px;top:74px;width:470px;background:#fff;border-radius:22px;box-shadow:0 10px 36px rgba(0,0,0,.28);transform-origin:top right;transform:scale(.2);opacity:0;padding:14px 0;z-index:8}
+#menuTop{display:flex;justify-content:space-around;padding:6px 18px 16px;border-bottom:1px solid var(--line)}
+#menuTop span{width:44px;height:44px;border-radius:10px;border:3px solid #555}
+.mi{height:84px;display:flex;align-items:center;gap:28px;padding:0 34px;font-size:30px;position:relative}
+.mi b{width:34px;height:34px;border-radius:8px;border:3px solid #555;flex-shrink:0;display:block}
+#a2hsItem .hl{position:absolute;inset:0;background:rgba(210,125,94,.16);opacity:0}
+#a2hsItem .ring2{position:absolute;inset:6px 10px;border:5px solid var(--terra);border-radius:16px;opacity:0}
+#a2hsItem b{border-color:var(--terra)}
+
+/* install dialog */
+#scrim{background:rgba(0,0,0,.42);opacity:0;z-index:9}
+#dialog{position:absolute;left:60px;right:60px;top:520px;background:#F3EDF7;border-radius:40px;padding:44px 44px 30px;z-index:10;transform:scale(.85);opacity:0}
+#dialog h2{font-size:40px;font-weight:400;color:#1d1b20;margin-bottom:34px}
+#dlgRow{display:flex;gap:26px;align-items:center}
+#dlgRow img{width:110px;height:110px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#dlgRow b{display:block;font-size:32px;font-weight:500}
+#dlgRow span{font-size:26px;color:#49454f}
+#dlgBtns{display:flex;justify-content:flex-end;gap:18px;margin-top:44px}
+#dlgBtns > span{font-size:30px;font-weight:500;color:#6750A4;padding:16px 24px;border-radius:30px;position:relative}
+#installBtn{background:#6750A4;color:#fff !important}
+.ring3{position:absolute;inset:-8px;border-radius:38px;border:5px solid var(--terra);opacity:0}
+
+/* home screen */
+#home{background:radial-gradient(120% 90% at 30% 10%,#F3D9C9 0%,#E9C2AA 35%,#C9A58F 70%,#8E7A72 100%);opacity:0}
+#home .status{color:#fff}
+#grid{position:absolute;left:56px;right:56px;top:180px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:60px;justify-items:center}
+.app{width:124px;text-align:center}
+.app i{display:block;width:124px;height:124px;border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.app span{display:block;margin-top:12px;height:14px;width:70%;margin-left:15%;border-radius:7px;background:rgba(255,255,255,.75)}
+#rr img{width:124px;height:124px;border-radius:50%;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.2);display:block}
+#rr b{display:block;margin-top:12px;color:#fff;font-size:23px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#searchBar{position:absolute;left:44px;right:44px;bottom:70px;height:100px;border-radius:50px;background:rgba(255,255,255,.55)}
+#dockRow{position:absolute;left:56px;right:56px;bottom:200px;display:flex;justify-content:space-between}
+#dockRow i{width:124px;height:124px;border-radius:50%;display:block}
+
+/* the app, opened from the home screen */
+#app{background:var(--sand);opacity:0}
+#app .pagefull{position:absolute;left:0;top:64px;width:720px;height:1496px;background:url(site-android.png) top center/720px auto no-repeat}
+
+/* intro + end cards */
+.card{background:var(--sand);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 70px;z-index:12}
+.card img{width:220px;height:220px;border-radius:52px;box-shadow:0 16px 40px rgba(44,62,80,.18)}
+.card h1{margin-top:56px;font-size:62px;line-height:1.12;color:var(--charcoal);font-weight:800;letter-spacing:-.01em;font-family:"Inter","Helvetica Neue",Arial,sans-serif}
+.card h1 em{font-style:normal;color:var(--terra)}
+.card p{margin-top:26px;font-size:32px;color:rgba(44,62,80,.6)}
+.card .pill{margin-top:40px;display:inline-flex;gap:14px}
+.card .pill span{width:62px;height:62px;border-radius:50%;background:#fff;color:var(--terra);font-weight:800;font-size:30px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(44,62,80,.1)}
+
+/* caption */
+#cap{position:absolute;left:36px;right:36px;top:1300px;z-index:20;display:flex;justify-content:center}
+#capBox{background:rgba(44,62,80,.94);color:#fff;border-radius:28px;padding:22px 30px;display:flex;align-items:center;gap:20px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;font-family:"Inter","Helvetica Neue",Arial,sans-serif}
+#capNum{flex-shrink:0;width:58px;height:58px;border-radius:50%;background:var(--terra);display:grid;place-items:center;font-weight:800;font-size:30px}
+#capTxt{font-size:34px;font-weight:700;line-height:1.2}
+
+/* finger */
+#finger{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.55);border:4px solid rgba(44,62,80,.55);box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:30;opacity:0}
+#tap{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:5px solid var(--terra);z-index:29;opacity:0}
+</style>
+</head>
+<body>
+<div id="screen">
+
+  <!-- Chrome on Android -->
+  <div id="browser" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><i class="wifi"></i><i class="sig"></i><i class="bat"></i></span></div>
+    <div id="chrome">
+      <div id="omni"><span class="tune"></span>renoready.com.au</div>
+      <span class="tabs">1</span>
+      <span id="menuBtn"><i></i><i></i><i></i><span class="ring" id="ring1"></span></span>
+    </div>
+    <div id="page"></div>
+    <div class="gest"></div>
+  </div>
+
+  <!-- the ⋮ menu -->
+  <div id="menu">
+    <div id="menuTop"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="mi"><b></b>New tab</div>
+    <div class="mi"><b></b>New Incognito tab</div>
+    <div class="mi"><b></b>History</div>
+    <div class="mi"><b></b>Downloads</div>
+    <div class="mi"><b></b>Bookmarks</div>
+    <div class="mi"><b></b>Share…</div>
+    <div class="mi"><b></b>Find in page</div>
+    <div class="mi" id="a2hsItem"><span class="hl"></span><b></b>Add to Home screen<span class="ring2"></span></div>
+    <div class="mi"><b></b>Desktop site</div>
+    <div class="mi"><b></b>Settings</div>
+  </div>
+
+  <!-- Chrome's install dialog -->
+  <div id="scrim" class="layer"></div>
+  <div id="dialog">
+    <h2>Install app</h2>
+    <div id="dlgRow"><img src="icon.png" alt=""><div><b>Reno Ready</b><span>www.renoready.com.au</span></div></div>
+    <div id="dlgBtns"><span>Cancel</span><span id="installBtn">Install<span class="ring3" id="ring3"></span></span></div>
+  </div>
+
+  <!-- home screen -->
+  <div id="home" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><i class="wifi"></i><i class="sig"></i><i class="bat"></i></span></div>
+    <div id="grid">
+      <div class="app"><i style="background:#5AC8FA"></i><span></span></div>
+      <div class="app"><i style="background:#FF9F0A"></i><span></span></div>
+      <div class="app"><i style="background:#30D158"></i><span></span></div>
+      <div class="app"><i style="background:#FFFFFF"></i><span></span></div>
+      <div class="app"><i style="background:#64D2FF"></i><span></span></div>
+      <div class="app"><i style="background:#BF5AF2"></i><span></span></div>
+      <div class="app"><i style="background:#FF453A"></i><span></span></div>
+      <div class="app"><i style="background:#FFD60A"></i><span></span></div>
+      <div class="app"><i style="background:#0A84FF"></i><span></span></div>
+      <div class="app"><i style="background:#8E8E93"></i><span></span></div>
+      <div class="app" id="rr"><img src="icon.png" alt=""><b>Reno Ready</b></div>
+    </div>
+    <div id="dockRow"><i style="background:#30D158"></i><i style="background:#0A84FF"></i><i style="background:#FFFFFF"></i><i style="background:#FF9F0A"></i></div>
+    <div id="searchBar"></div>
+    <div class="gest" style="background:rgba(255,255,255,.7)"></div>
+  </div>
+
+  <!-- the app, opened from the home screen -->
+  <div id="app" class="layer">
+    <div class="status"><span>9:41</span><span class="r"><i class="wifi"></i><i class="sig"></i><i class="bat"></i></span></div>
+    <div class="pagefull"></div>
+    <div class="gest"></div>
+  </div>
+
+  <!-- intro -->
+  <div id="intro" class="layer card">
+    <img src="icon.png" alt="">
+    <h1>Add <em>Reno Ready</em><br>to your home screen</h1>
+    <p>It takes 3 taps</p>
+    <div class="pill"><span>1</span><span>2</span><span>3</span></div>
+  </div>
+
+  <!-- end -->
+  <div id="end" class="layer card" style="opacity:0">
+    <img src="icon.png" alt="">
+    <h1>One tap to your<br><em>renovation plans</em></h1>
+    <p>renoready.com.au</p>
+  </div>
+
+  <div id="cap"><div id="capBox"><span id="capNum">1</span><span id="capTxt">Tap the menu</span></div></div>
+  <div id="tap"></div>
+  <div id="finger"></div>
+</div>
+
+<script src="../node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+// Same timings as index.html (the iPhone version), so audio.js fits both.
+const DUR = 26;
+const tl = gsap.timeline({ paused: true });
+const $ = (s) => document.querySelector(s);
+const centre = (el) => { const r = $(el).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+function caption(t, num, text, out, top = 1300) {
+  tl.set("#cap", { top }, t - 0.02);
+  tl.call(() => { $("#capNum").textContent = num; $("#capTxt").innerHTML = text; $("#capNum").style.display = num ? "grid" : "none"; }, null, t - 0.01);
+  tl.fromTo("#capBox", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: "power2.out" }, t);
+  if (out) tl.to("#capBox", { opacity: 0, y: 16, duration: .4, ease: "power2.in" }, out);
+}
+function tapAt(pt, tMove, tTap) {
+  tl.set("#finger", { x: pt.x - 60, y: pt.y + 300 }, tMove - .01);
+  tl.to("#finger", { opacity: 1, duration: .35 }, tMove);
+  tl.to("#finger", { x: pt.x, y: pt.y, duration: tTap - tMove - .1, ease: "power2.inOut" }, tMove);
+  tl.to("#finger", { scale: .82, duration: .12 }, tTap).to("#finger", { scale: 1, duration: .2 }, tTap + .12);
+  tl.set("#tap", { x: pt.x, y: pt.y }, tTap);
+  tl.fromTo("#tap", { opacity: .9, scale: .6 }, { opacity: 0, scale: 2.1, duration: .7, ease: "power2.out" }, tTap);
+  tl.to("#finger", { opacity: 0, duration: .4 }, tTap + .55);
+}
+
+window.build = () => {
+  // 0–3: intro
+  tl.from("#intro img", { scale: .6, opacity: 0, duration: .8, ease: "back.out(1.8)" }, .2);
+  tl.from("#intro h1", { y: 30, opacity: 0, duration: .8, ease: "power2.out" }, .6);
+  tl.from("#intro p", { y: 20, opacity: 0, duration: .6 }, 1.1);
+  tl.from("#intro .pill span", { scale: 0, duration: .45, stagger: .18, ease: "back.out(2)" }, 1.4);
+  tl.to("#intro", { opacity: 0, duration: .7, ease: "power1.inOut" }, 3.0);
+
+  // 3–7: Chrome, step 1: the ⋮ menu (top right)
+  caption(3.6, 1, "Tap the menu <b>⋮</b> at the top right", 7.2);
+  tl.fromTo("#ring1", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 4.4);
+  tapAt(centre("#menuBtn"), 5.3, 6.6);
+
+  // 7–13: the menu, step 2
+  tl.to("#menu", { opacity: 1, scale: 1, duration: .45, ease: "power3.out" }, 6.85);
+  caption(8.0, 2, "Tap <b>Add to Home screen</b>", 13.0);
+  tl.to("#a2hsItem .ring2", { opacity: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 9.2);
+  // the menu is scaled down until it opens, so measure it at full size
+  gsap.set("#menu", { scale: 1 });
+  const item = centre("#a2hsItem");
+  gsap.set("#menu", { scale: .2 });
+  tapAt({ x: item.x + 40, y: item.y }, 11.0, 12.3);
+  tl.to("#a2hsItem .hl", { opacity: 1, duration: .15 }, 12.3).to("#a2hsItem .hl", { opacity: 0, duration: .3 }, 12.6);
+
+  // 13–17: install dialog, step 3
+  tl.to("#menu", { opacity: 0, duration: .25 }, 12.9);
+  tl.to("#scrim", { opacity: 1, duration: .4 }, 13.0);
+  tl.to("#dialog", { opacity: 1, scale: 1, duration: .5, ease: "back.out(1.4)" }, 13.05);
+  caption(13.9, 3, "Tap <b>Install</b>", 17.4, 1180);
+  tl.fromTo("#ring3", { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 14.6);
+  gsap.set("#dialog", { scale: 1 });
+  const inst = centre("#installBtn");
+  gsap.set("#dialog", { scale: .85 });
+  tapAt(inst, 15.4, 16.7);
+
+  // 17–21: home screen with the new icon
+  tl.to(["#scrim", "#dialog"], { opacity: 0, duration: .3 }, 17.1);
+  tl.to("#home", { opacity: 1, duration: .7, ease: "power1.inOut" }, 17.3);
+  tl.from("#rr", { scale: 0, duration: .7, ease: "back.out(2.2)" }, 18.1);
+  caption(18.5, "✓", "Done! It's on your home screen", 21.3, 1000);
+  const rr = $("#rr img").getBoundingClientRect();
+  tapAt({ x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 }, 19.3, 20.4);
+
+  // 20.6–23: opens full screen, like an app
+  tl.set("#app", { transformOrigin: `${rr.left + rr.width / 2}px ${rr.top + rr.height / 2}px` }, 20.6);
+  tl.fromTo("#app", { opacity: 0, scale: .12 }, { opacity: 1, scale: 1, duration: .6, ease: "power3.out" }, 20.6);
+  caption(21.5, "", "Opens full screen, like an app", 23.4, 1300);
+
+  // 23.5–26: end card
+  tl.to("#end", { opacity: 1, duration: .8 }, 23.5);
+  tl.from("#end img", { scale: .7, duration: .8, ease: "back.out(1.6)" }, 23.5);
+  tl.from("#end h1", { y: 24, opacity: 0, duration: .7 }, 23.9);
+  tl.from("#end p", { opacity: 0, duration: .6 }, 24.3);
+  tl.to({}, { duration: .01 }, DUR);
+};
+
+window.seek = (t) => { tl.seek(t, false); };
+const imgs = [...document.images];
+Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; })))
+  .then(() => document.fonts.ready).then(() => {
+    const bg = new Image(); bg.src = "site-android.png";
+    return new Promise((r) => { bg.onload = r; bg.onerror = r; });
+  }).then(() => { window.build(); window.__ready = true; if (!location.search.includes("render")) tl.play(); });
+</script>
+</body>
+</html>

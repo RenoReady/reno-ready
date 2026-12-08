@@ -15,6 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/config";
 import { runDraftReminders } from "@/lib/reminders";
 import { runPassEndingEmails } from "@/lib/passEnding";
+import { purgeOldSignedOutPreviews } from "@/lib/generations";
 import { sendHealthEmail } from "@/lib/healthReport";
 import { sendDuePeriodReports, sendPeriodReport, type PeriodKind } from "@/lib/periodReport";
 
@@ -47,11 +48,14 @@ export async function GET(req: NextRequest) {
   // Project Passes ending in the next day: one opt-in offer email each
   const passEnding = await runPassEndingEmails({ dryRun });
   console.info("[pass-ending]", JSON.stringify(passEnding));
+  // signed-out preview images older than 30 days
+  const purge = dryRun ? { deleted: 0, error: "dry run" } : await purgeOldSignedOutPreviews();
+  if (purge.deleted || purge.error) console.info("[signed-out-previews]", JSON.stringify(purge));
   // then the admin's daily health email (not on a dry run)
   const health = dryRun ? { sent: false, error: "dry run" } : await sendHealthEmail();
   console.info("[health]", JSON.stringify(health));
   // on the 1st of a month: last month's report (plus quarter / year when they end)
   const periods = dryRun ? { sent: false, error: "dry run" } : await sendDuePeriodReports();
   if (periods.error !== "nothing due") console.info("[period-report]", JSON.stringify(periods));
-  return NextResponse.json({ ...result, passEnding, health, periods });
+  return NextResponse.json({ ...result, passEnding, purge, health, periods });
 }

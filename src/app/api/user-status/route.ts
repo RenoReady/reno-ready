@@ -11,7 +11,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { TIER_LIMITS, FREE_GENERATION_LIMIT, isPaidTier, type Tier } from "@/lib/plans";
+import { TIER_LIMITS, FREE_GENERATION_LIMIT, SIGNED_OUT_PREVIEWS, isPaidTier, type Tier } from "@/lib/plans";
 import { getAllowance } from "@/lib/usage";
 import { anonPreviewsUsed, claimAnonPreviews } from "@/lib/anonPreviews";
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest): Promise<NextResponse<UserStatusResp
   const empty: UserStatusResponse = {
     userId: null, isAdmin: false, isPremium: false, tier: "free",
     generationCount: 0, freeLimit: FREE_GENERATION_LIMIT,
-    rendersUsed: 0, rendersLimit: TIER_LIMITS.free.renders,
+    rendersUsed: 0, rendersLimit: SIGNED_OUT_PREVIEWS,
     editsUsed: 0, editsLimit: TIER_LIMITS.free.edits,
   };
 
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest): Promise<NextResponse<UserStatusResp
     if (!user) return NextResponse.json({ ...empty, rendersUsed: await anonPreviewsUsed(req) });
 
     const a = await getAllowance(user);
-    // a preview made before signing in counts as the free one
+    // a preview made before signing in counts as one of the free ones
     if (a.tier === "free") a.rendersUsed += await claimAnonPreviews(req, user.id);
     return NextResponse.json({
       userId:          user.id,

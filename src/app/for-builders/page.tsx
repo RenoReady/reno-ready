@@ -198,7 +198,7 @@ export default async function ForBuildersPage() {
             </div>
           </div>
           <p className="mt-5 text-center text-sm text-charcoal/50">
-            Prices in AUD. No contracts, cancel anytime in 1-click. <Link href="/pricing" className="font-semibold text-charcoal/70 underline underline-offset-2">Compare all plans</Link>
+            Prices in AUD. No contracts, cancel anytime in 1-click. <Link href="/pricing?for=builders" className="font-semibold text-charcoal/70 underline underline-offset-2">See all builder plans, including what&apos;s coming</Link>
           </p>
         </div>
       </section>

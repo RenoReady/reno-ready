@@ -415,7 +415,7 @@ export default function LandingPage() {
             <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Simple, Transparent Pricing</p>
             <h2 className="text-3xl sm:text-4xl font-bold text-charcoal mb-4">Unlock Full 2K Designs &amp; Contractor PDF Reports</h2>
             <p className="text-base sm:text-lg text-charcoal/55 max-w-2xl mx-auto">
-              Your first preview and edit are free. Upgrade for crisp 2K renders, more &ldquo;Not quite right?&rdquo; edits and a PDF report your builder can quote from.
+              Your first preview and edit are free, with a bonus preview when you sign in. Upgrade for crisp 2K renders, more &ldquo;Not quite right?&rdquo; edits and a PDF report your builder can quote from.
             </p>
           </div>
 

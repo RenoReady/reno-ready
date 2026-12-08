@@ -23,12 +23,17 @@
  *  proMonthly   $49/mo        → "monthly" ┐ access until the end of the current
  *  proAnnual    $399/yr       → "annual"  ┘ period, extended on every renewal
  *                                           by customer.subscription.updated
+ *
+ * It also sets profiles.plan_tier ("pass" or "starter") and, for Starter,
+ * account_type "builder" (supabase/migrations/20261208_account_type.sql).
+ * That's a separate, best-effort write, so payments keep working before the
+ * migration has been run.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { PLANS, isPlanKey, type PlanKey } from "@/lib/plans";
+import { PLANS, isPlanKey, planTierForPlan, type PlanKey } from "@/lib/plans";
 import { logEvent } from "@/lib/funnel";
 import { sendCheckoutNudge } from "@/lib/checkoutNudge";
 
@@ -131,6 +136,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.error("[stripe-webhook] Profile update failed:", error.message);
       return NextResponse.json({ error: "DB update failed" }, { status: 500 });
     }
+
+    // Homeowner vs builder, and the tier bought. Never fails the webhook.
+    const tier = planTierForPlan(plan);
+    const { error: tierError } = await svc
+      .from("profiles")
+      .update({ plan_tier: tier, ...(tier === "starter" && { account_type: "builder" }) })
+      .eq("id", userId);
+    if (tierError) console.warn("[stripe-webhook] Couldn't set plan_tier (has 20261208_account_type.sql been run?):", tierError.message);
 
     await logEvent(null, { step: "paid", userId, detail: plan });
     console.info(`[stripe-webhook] ✓ User ${userId} upgraded to ${planLabel} (expires ${expiresAt.toISOString()}, customer ${stripeCustomerId ?? "guest"})`);

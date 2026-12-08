@@ -45,10 +45,10 @@ create policy "users read own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+-- No update policy: users can't change their own profile (plan columns
+-- included). Every write goes through the server's service role.
 drop policy if exists "users update own profile" on public.profiles;
-create policy "users update own profile"
-  on public.profiles for update
-  using (auth.uid() = id);
+revoke update on public.profiles from anon, authenticated;
 
 -- The admin dashboard uses the SERVICE_ROLE key which bypasses RLS,
 -- so no admin-specific policy is required.
@@ -56,6 +56,15 @@ create policy "users update own profile"
 -- Subscription expiry (day_pass / monthly / annual)
 alter table public.profiles
   add column if not exists subscription_expires_at timestamptz;
+
+-- Homeowner vs builder, and the plan tier last bought
+-- (supabase/migrations/20261208_account_type.sql)
+alter table public.profiles
+  add column if not exists account_type text not null default 'homeowner'
+    check (account_type in ('homeowner', 'builder'));
+alter table public.profiles
+  add column if not exists plan_tier text not null default 'free'
+    check (plan_tier in ('free', 'pass', 'starter', 'pro_builder', 'studio'));
 
 -- Stripe customer ID — stored on first purchase for future subscription management
 alter table public.profiles

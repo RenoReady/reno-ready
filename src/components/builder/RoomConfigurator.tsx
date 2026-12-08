@@ -2137,7 +2137,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const freeLeftLabel = !showCounter ? null
     : userStatus.tier === "free"
-      ? (outOfRenders ? "Free preview used" : "1 free preview \u00b7 1 free edit")
+      ? (outOfRenders ? "Free previews used"
+        : `${plural(rendersLeft ?? 1, "free preview")} \u00b7 ${plural(editsLeft ?? 1, "free edit")}${userStatus.userId ? "" : " \u00b7 +1 when you sign in"}`)
       : `${plural(rendersLeft ?? 0, "render")} \u00b7 ${plural(editsLeft ?? 0, "edit")} left`;
   const lockedEdits = !userStatus.loading && editsLeft === 0;
   const openEditsPaywall = () => setPaywall(userStatus.tier === "pass" ? "pass_limit" : "refine");
@@ -2860,7 +2861,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm font-semibold text-charcoal">
-                      Your free preview is ready. <span className="font-normal text-charcoal/65">Sign in to save it and make your free edit.</span>
+                      Your free preview is ready. <span className="font-normal text-charcoal/65">Sign in to save it, make your free edit and get a bonus preview.</span>
                     </p>
                     <button
                       type="button"

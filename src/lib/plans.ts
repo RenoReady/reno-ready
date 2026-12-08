@@ -4,7 +4,7 @@
  * Intentionally NOT a "use server" file so this config can be imported
  * freely by client components, server actions, and API routes alike.
  *
- *   Free          1 preview + 1 edit, 1K, watermarked
+ *   Free          1 preview + 1 edit, 1K, watermarked, plus 1 bonus preview for signing in
  *   projectPass   $19 once  — 20 renders + 10 edits in 2K and PDF Pro Reports for 7 days
  *   proMonthly    $49/mo    — Pro: up to 100 renders + 100 edits a month, 4K exports, commercial licence
  *   proAnnual     $399/yr   — Pro, billed yearly
@@ -61,10 +61,16 @@ export type Tier = "free" | "pass" | "pro" | "admin";
  *   pro   — per calendar month (shown as "up to 100 a month" on the cards)
  */
 export const TIER_LIMITS: Record<Exclude<Tier, "admin">, { renders: number; edits: number }> = {
-  free: { renders: 1,   edits: 1 },
+  free: { renders: 2,   edits: 1 },   // 1 preview, plus 1 bonus preview for signing in (see SIGNED_OUT_PREVIEWS)
   pass: { renders: 20,  edits: 10 },
   pro:  { renders: 100, edits: 100 },
 };
+
+/**
+ * Previews a visitor gets before signing in. Signing in adds the bonus one, so a
+ * free account has TIER_LIMITS.free.renders in all (the signed-out one counts).
+ */
+export const SIGNED_OUT_PREVIEWS = 1;
 
 /** Kept for older imports: free previews per account */
 export const FREE_GENERATION_LIMIT = TIER_LIMITS.free.renders;
@@ -113,7 +119,7 @@ export const PLAN_CARDS: Record<PlanCard["id"], PlanCard> = {
     name: "Free",
     tagline: "See your room transformed before you spend a cent.",
     pitch: "Try it on your own room.",
-    features: ["1 AI preview of your room", "1 “Not quite right?” edit", "Instant cost estimate", "Watermarked, standard quality"],
+    features: ["1 AI preview of your room", "+1 bonus preview when you sign in with Google", "1 “Not quite right?” edit", "Instant cost estimate", "Watermarked, standard quality"],
     cta: "Start free",
     note: "No credit card needed.",
   },
@@ -154,7 +160,7 @@ export const PLAN_CARDS: Record<PlanCard["id"], PlanCard> = {
 
 /** The comparison table under the cards: true / false / text */
 export const PLAN_COMPARISON: { label: string; free: boolean | string; pass: boolean | string; pro: boolean | string; soon?: boolean }[] = [
-  { label: "AI renders",                         free: "1",            pass: "20",           pro: `${TIER_LIMITS.pro.renders} a month` },
+  { label: "AI renders",                         free: "1 + 1 bonus",          pass: "20",           pro: `${TIER_LIMITS.pro.renders} a month` },
   { label: "“Not quite right?” edits", free: "1",            pass: "10",           pro: `${TIER_LIMITS.pro.edits} a month` },
   { label: "Image quality",                      free: "Standard",     pass: "2K HD",        pro: "2K HD + 4K export" },
   { label: "Watermark-free",                     free: false,          pass: true,           pro: true },
@@ -205,3 +211,115 @@ export const PRO_PRICING = {
   monthly: { plan: "proMonthly" as const, price: 49,  per: "/mo",  sub: "Billed monthly" },
   annual:  { plan: "proAnnual"  as const, price: 399, per: "/yr",  sub: "$33.25/mo billed yearly", saving: "Save $189 a year" },
 };
+
+// ── Homeowners vs builders (the pricing page's two tabs) ─────────
+
+/** The pricing page tabs. Homeowners: Free + Project Pass. Builders: Starter + the coming-soon tiers. */
+export type Audience = "homeowners" | "builders";
+
+/** profiles.account_type (supabase/migrations/20261208_account_type.sql) */
+export type AccountType = "homeowner" | "builder";
+
+/**
+ * profiles.plan_tier: the plan an account last bought. Gate on it only while the
+ * plan is active (planTierFor below); tierFor() still decides today's features.
+ *   starter      today's Reno Ready Pro ($49/mo or $399/yr), sold to builders as "Starter"
+ *   pro_builder  $149/mo, coming soon (no Stripe price yet)
+ *   studio       $299/mo, coming soon (no Stripe price yet)
+ */
+export type PlanTier = "free" | "pass" | "starter" | "pro_builder" | "studio";
+
+/** The plan_tier a checkout plan gives */
+export function planTierForPlan(plan: PlanKey): PlanTier {
+  return plan === "projectPass" ? "pass" : "starter";
+}
+
+/** The plan_tier that applies right now: what they bought while it's active, else free */
+export function planTierFor(planTier: string | null | undefined, plan: string | null | undefined, expiresAt: string | null | undefined): PlanTier {
+  if (!hasActivePlan(plan, expiresAt)) return "free";
+  const known: PlanTier[] = ["pass", "starter", "pro_builder", "studio"];
+  if (planTier && (known as string[]).includes(planTier)) return planTier as PlanTier;
+  // bought before plan_tier existed
+  return PRO_PLAN_VALUES.includes(plan ?? "") ? "starter" : "pass";
+}
+
+export interface BuilderTier {
+  id: Exclude<PlanTier, "free" | "pass">;
+  name: string;
+  tagline: string;
+  /** AUD a month */
+  price: number;
+  rendersPerMonth: number;
+  features: string[];
+  /** Not built yet: shown with a waitlist instead of a buy button */
+  comingSoon: boolean;
+}
+
+/**
+ * The builder tab. Starter is today's Pro and checks out with the Pro prices.
+ * Pro Builder and Studio aren't built, so they can't be bought: the cards say
+ * "Coming soon" and take waitlist sign-ups (email_leads, source waitlist_<id>).
+ * When one ships, create its Stripe product + monthly price, add it to PLANS
+ * (with a STRIPE_PRICE_* sandbox override like the others), and set comingSoon false.
+ */
+export const BUILDER_TIERS: Record<BuilderTier["id"], BuilderTier> = {
+  starter: {
+    id: "starter",
+    name: "Starter",
+    tagline: "Reno Ready Pro: show every client their new room before you quote.",
+    price: 49,
+    rendersPerMonth: TIER_LIMITS.pro.renders,
+    features: PLAN_CARDS.pro.features,
+    comingSoon: false,
+  },
+  pro_builder: {
+    id: "pro_builder",
+    name: "Pro Builder",
+    tagline: "For busy builders running several jobs at once.",
+    price: 149,
+    rendersPerMonth: 500,
+    features: [
+      "Everything in Starter",
+      "Up to 500 renders a month",
+      "Client Selection Portal: send clients one link to pick their tiles and tapware",
+      "Preferred Australian supplier presets",
+    ],
+    comingSoon: true,
+  },
+  studio: {
+    id: "studio",
+    name: "Studio",
+    tagline: "White-label it as your own design tool.",
+    price: 299,
+    rendersPerMonth: 1000,
+    features: [
+      "Everything in Pro Builder",
+      "Up to 1,000 renders a month",
+      "Your logo and colours on client portals and PDF quotes",
+      "Priority support",
+    ],
+    comingSoon: true,
+  },
+};
+
+/**
+ * Pro as shown on the homeowner tab: the same plan and checkout as Starter,
+ * described for whole-home renovations. It sits beside the $19 Pass, which
+ * stays the highlighted pick.
+ */
+export const HOMEOWNER_PRO = {
+  name: "Reno Ready Pro",
+  tagline: "For whole-home renovations: several rooms over several months.",
+  features: [
+    `Up to ${TIER_LIMITS.pro.renders} 2K renders and ${TIER_LIMITS.pro.edits} edits a month`,
+    "Multi-room PDF Pro Reports for your builder",
+    "4 design variations per click",
+    "4K images to print or share",
+    "Before/after share links for family and trades",
+    "Cancel anytime in 1-click",
+  ],
+};
+
+/** Waitlist sources for the coming-soon tiers (email_leads.source) */
+export const WAITLIST_TIERS = ["pro_builder", "studio"] as const;
+export type WaitlistTier = (typeof WAITLIST_TIERS)[number];

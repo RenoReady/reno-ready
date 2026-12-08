@@ -74,9 +74,11 @@ export interface HealthSummary {
 
 export interface DayStats { people: number; signups: number; previews: number; paid: number }
 
-/** How a lead reads in the email: room, then estimate, or "finish later" from Step 1 */
+/** How a lead reads in the email: room, then estimate, "finish later" from Step 1, or a builder waitlist */
 const leadLabel = (l: HealthSummary["emailLeads"][number]) =>
-  [l.room, l.source === "finish_later" ? "finish later (no photo yet)" : l.estimate].filter(Boolean).join(" · ");
+  l.source?.startsWith("waitlist_")
+    ? `builder waitlist: ${l.source === "waitlist_studio" ? "Studio" : "Pro Builder"}`
+    : [l.room, l.source === "finish_later" ? "finish later (no photo yet)" : l.estimate].filter(Boolean).join(" · ");
 
 /** "Email it to me" leads since a time; [] if the table isn't there yet */
 async function recentEmailLeads(since: string): Promise<HealthSummary["emailLeads"]> {

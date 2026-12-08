@@ -145,7 +145,7 @@ export default function AuthModal({ onSuccess, onClose, title, message }: AuthMo
         <div className="text-center">
           <h2 className="text-2xl font-bold text-charcoal mb-2">{title ?? "Sign in to generate"}</h2>
           <p className="text-charcoal/60 text-sm leading-relaxed">
-            {message ?? <>Your <strong>first AI preview and edit are free</strong> when you sign in. No credit card required.</>}
+            {message ?? <>Sign in to get a <strong>bonus free preview</strong> and your free edit. No credit card required.</>}
           </p>
         </div>
 

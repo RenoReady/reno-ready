@@ -218,10 +218,10 @@ export default function AccountPage() {
             {isFree ? (
               <>
                 <div className="flex flex-col gap-3">
-                  <UsageBar label="Free preview" used={usage.rendersUsed} limit={usage.rendersLimit ?? 1} />
+                  <UsageBar label="Free previews" used={usage.rendersUsed} limit={usage.rendersLimit ?? 2} />
                   <UsageBar label="Free edit" used={usage.editsUsed} limit={usage.editsLimit ?? 1} />
                   <p className="text-xs text-charcoal/50">
-                    {!outOfRenders ? "Your free preview is ready to use." : "You've used your free preview. Upgrade to keep designing in full 2K."}
+                    {!outOfRenders ? "You've got a free preview ready to use." : "You've used your free previews. Upgrade to keep designing in full 2K."}
                   </p>
                 </div>
                 <button onClick={() => setPaywall("upgrade")}

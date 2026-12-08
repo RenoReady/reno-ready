@@ -450,7 +450,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
         tier:             allowance.tier,
         error: kind === "edit"
           ? (paid ? "You've used all the edits in your pass." : "You've used your free edit. Upgrade for more edits.")
-          : (paid ? "You've used all the renders in your pass." : "You've used your free preview. Upgrade to keep designing."),
+          : (paid ? "You've used all the renders in your pass." : "You've used your free previews. Upgrade to keep designing."),
       });
     }
     // ── End gate ──────────────────────────────────────────────────

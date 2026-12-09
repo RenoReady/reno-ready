@@ -24,7 +24,7 @@ import { sourceReport, TRACKING_STARTED, type SourceRow } from "@/lib/attributio
 import { shareActivity } from "@/lib/shareStore";
 import { listLeads, type LeadWithLinks } from "@/lib/leadStore";
 import LeadStatusSelect from "./LeadStatusSelect";
-import { GENERATIONS_BUCKET } from "@/lib/generations";
+import { GENERATIONS_BUCKET, SIGNED_OUT_KEEP_DAYS } from "@/lib/generations";
 import { cn, formatAUD } from "@/lib/utils";
 import UserDesigns, { type AdminDesign } from "./UserDesigns";
 import Journey, { UserJourney } from "./Journey";
@@ -116,6 +116,33 @@ async function fetchDesigns(): Promise<{ designs: StoredDesign[]; total: number;
   }
 }
 
+interface SignedOutPreview { id: number; url: string | null; room: string | null; createdAt: string; signedInLater: boolean }
+
+/** Previews made while signed out, kept SIGNED_OUT_KEEP_DAYS days (anon_previews.image_path) */
+async function fetchSignedOutPreviews(): Promise<{ previews: SignedOutPreview[]; error: string | null }> {
+  try {
+    const supabase = createSupabaseServiceRoleClient();
+    const { data, error } = await supabase.from("anon_previews")
+      .select("id, room, created_at, image_path, claimed_by")
+      .not("image_path", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(48);
+    if (error) return { previews: [], error: error.message };
+    const rows = (data ?? []) as { id: number; room: string | null; created_at: string; image_path: string; claimed_by: string | null }[];
+    const signed = new Map<string, string>();
+    if (rows.length > 0) {
+      const { data: urls } = await supabase.storage.from(GENERATIONS_BUCKET).createSignedUrls(rows.map((r) => r.image_path), SIGNED_URL_TTL);
+      urls?.forEach((u) => { if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl); });
+    }
+    return {
+      previews: rows.map((r) => ({ id: r.id, url: signed.get(r.image_path) ?? null, room: r.room, createdAt: r.created_at, signedInLater: !!r.claimed_by })),
+      error: null,
+    };
+  } catch (err: unknown) {
+    return { previews: [], error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+
 // ── Page ──────────────────────────────────────────────────────────
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const wantDays = Number((await searchParams).days);
@@ -147,13 +174,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { leads, error: leadsError } = leadsResult;
   // Pro users' client links (the admin's own test links left out)
   const adminId = profiles.find((p) => p.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase())?.id;
-  const [shares, journey, insights] = await Promise.all([
+  const [shares, journey, insights, signedOut] = await Promise.all([
     shareActivity(adminId ? [adminId] : [])
       .catch((e: unknown): { error: string } => ({ error: e instanceof Error ? e.message : "Couldn't load share links" })),
     journeyReport(days, adminId ? [adminId] : [])
       .catch((e: unknown): { error: string } => ({ error: e instanceof Error ? e.message : "Couldn't load the visitor journey" })),
     designInsights(adminId ? [adminId] : [])
       .catch((e: unknown): { error: string } => ({ error: e instanceof Error ? e.message : "Couldn't load design choices" })),
+    fetchSignedOutPreviews(),
   ]);
   const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
   const monthKey  = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }).slice(0, 7);
@@ -487,6 +515,45 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/75 to-transparent">
                     <p className="text-[10px] font-mono text-white/90 truncate">{emailById.get(d.userId) ?? d.userId}</p>
                     <p className="text-[10px] text-white/65 capitalize">{d.roomType} · {formatDate(d.createdAt)}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── Signed-out previews ─────────────────────────────── */}
+        <section>
+          <div className="flex items-end justify-between mb-4 gap-4 flex-wrap">
+            <h2 className="text-2xl font-bold text-charcoal">Signed-out Previews</h2>
+            <p className="text-sm text-charcoal/45">Made before signing in · kept {SIGNED_OUT_KEEP_DAYS} days</p>
+          </div>
+          {signedOut.error ? (
+            <SetupCard
+              title="Signed-out previews not available"
+              detail={signedOut.error}
+              steps={["Run supabase/migrations/20261208_anon_preview_images.sql in the Supabase SQL editor.", "Reload this page."]}
+            />
+          ) : signedOut.previews.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-sand-200 p-10 text-center">
+              <ImageIcon size={28} className="text-charcoal/25 mx-auto mb-3" />
+              <p className="text-sm text-charcoal/55">None yet. Previews made before signing in are saved here from now on.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {signedOut.previews.map((d) => (
+                <a key={d.id} href={d.url ?? undefined} target="_blank" rel="noopener noreferrer"
+                  className="group relative aspect-square rounded-2xl overflow-hidden bg-sand-100 ring-1 ring-sand-200 hover:ring-terracotta hover:ring-2 transition-all">
+                  {d.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={d.url} alt={`${d.room ?? "room"} preview`} loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center"><ImageIcon size={24} className="text-charcoal/25" /></div>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/75 to-transparent">
+                    <p className="text-[10px] font-semibold text-white/90">{d.signedInLater ? "Signed in later" : "Didn\u2019t sign in"}</p>
+                    <p className="text-[10px] text-white/65 capitalize">{d.room ?? "room"} · {formatDate(d.createdAt)}</p>
                   </div>
                 </a>
               ))}

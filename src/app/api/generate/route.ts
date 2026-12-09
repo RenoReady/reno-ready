@@ -25,7 +25,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { buildGeminiPrompt as buildSharedPrompt } from "@/lib/buildPrompt";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/config";
-import { saveGeneration } from "@/lib/generations";
+import { saveGeneration, saveSignedOutPreview } from "@/lib/generations";
 import { logEvent } from "@/lib/funnel";
 import { isPaidTier, isProTier } from "@/lib/plans";
 import { getAllowance, canUse, recordUsage, type UsageKind } from "@/lib/usage";
@@ -419,7 +419,12 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
       await logEvent(req, result.success
         ? { step: "preview", room: body.roomType, detail: ["signed out", result.detail].filter(Boolean).join(" · ") }
         : { step: "preview_failed", room: body.roomType, detail: `signed out: ${result.detail || result.error || "failed"}` });
-      if (result.success) await markAnonPreviewDone(slot.id);
+      if (result.success) {
+        await markAnonPreviewDone(slot.id);
+        // keep the image for the admin page (30 days), after the response is sent
+        const imageUrl = result.imageUrl, id = slot.id;
+        if (imageUrl?.startsWith("data:")) after(() => saveSignedOutPreview(id, imageUrl));
+      }
       return NextResponse.json(publicResult(result));
     }
 

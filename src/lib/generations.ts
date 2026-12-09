@@ -3,6 +3,11 @@
  * private `generations` bucket and recorded in public.generations so the
  * admin dashboard can show each user's designs.
  * Schema: supabase/migrations/20261008_generations.sql
+ *
+ * Signed-out previews are kept too, for SIGNED_OUT_KEEP_DAYS, under
+ * signed-out/ in the same bucket, with the path on their anon_previews row
+ * (supabase/migrations/20261208_anon_preview_images.sql). Only the admin page
+ * shows them; the daily cron deletes them after that.
  */
 
 import { randomUUID } from "node:crypto";
@@ -69,5 +74,56 @@ export async function saveGeneration(opts: {
     }
   } catch (err: unknown) {
     console.warn("[generations] save failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+/** How long a signed-out preview's image is kept */
+export const SIGNED_OUT_KEEP_DAYS = 30;
+
+/**
+ * Stores a signed-out preview's image against its anon_previews row.
+ * Never throws: a storage hiccup must not affect the visitor's result.
+ */
+export async function saveSignedOutPreview(anonPreviewId: number, dataUrl: string): Promise<void> {
+  try {
+    const match = dataUrl.match(/^data:(image\/[a-z+]+);base64,(.+)$/);
+    if (!match) return;
+    const image = await compress(Buffer.from(match[2], "base64"), match[1]);
+    const path  = `signed-out/${Date.now()}-${anonPreviewId}-${randomUUID().slice(0, 8)}.${EXT[image.mimeType] ?? "png"}`;
+
+    const svc = createSupabaseServiceRoleClient();
+    const { error: uploadError } = await svc.storage
+      .from(GENERATIONS_BUCKET)
+      .upload(path, image.data, { contentType: image.mimeType, upsert: false });
+    if (uploadError) {
+      console.warn("[generations] signed-out upload failed:", uploadError.message);
+      return;
+    }
+    const { error } = await svc.from("anon_previews").update({ image_path: path }).eq("id", anonPreviewId);
+    if (error) {
+      console.warn("[generations] couldn't record signed-out image (has 20261208_anon_preview_images.sql been run?):", error.message);
+      await svc.storage.from(GENERATIONS_BUCKET).remove([path]);
+    }
+  } catch (err: unknown) {
+    console.warn("[generations] signed-out save failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+/** Deletes signed-out preview images older than SIGNED_OUT_KEEP_DAYS (daily cron). Never throws. */
+export async function purgeOldSignedOutPreviews(): Promise<{ deleted: number; error?: string }> {
+  try {
+    const svc = createSupabaseServiceRoleClient();
+    const cutoff = new Date(Date.now() - SIGNED_OUT_KEEP_DAYS * 86_400_000).toISOString();
+    const { data, error } = await svc.from("anon_previews")
+      .select("id, image_path").not("image_path", "is", null).lt("created_at", cutoff).limit(200);
+    if (error) return { deleted: 0, error: error.message };
+    const rows = (data ?? []) as { id: number; image_path: string }[];
+    if (rows.length === 0) return { deleted: 0 };
+    const { error: removeError } = await svc.storage.from(GENERATIONS_BUCKET).remove(rows.map((r) => r.image_path));
+    if (removeError) return { deleted: 0, error: removeError.message };
+    const { error: clearError } = await svc.from("anon_previews").update({ image_path: null }).in("id", rows.map((r) => r.id));
+    return { deleted: rows.length, ...(clearError && { error: clearError.message }) };
+  } catch (err: unknown) {
+    return { deleted: 0, error: err instanceof Error ? err.message : String(err) };
   }
 }

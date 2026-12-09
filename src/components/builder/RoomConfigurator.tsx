@@ -9,7 +9,7 @@ import {
   RotateCcw, Loader2, AlertCircle, ArrowRight, Zap,
   ShieldCheck, BarChart2, Wrench, MessageSquare, Download,
   ClipboardList, TriangleAlert, Lightbulb, ShoppingBag,
-  ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil,
+  ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil, HardHat,
 } from "lucide-react";
 import AuthModal, { isAuthed, markAuthed } from "@/components/auth/AuthModal";
 import Button from "@/components/ui/Button";
@@ -30,6 +30,7 @@ import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
 import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeDraftModal";
 import ShareModal from "@/components/builder/ShareModal";
+import BuilderShareModal from "@/components/builder/BuilderShareModal";
 import ProWelcome, { brandPromptDismissed } from "@/components/account/ProWelcome";
 import {
   useDraftAutosave, loadLocalDraft, isResumable, applyDraft, startNewDraft,
@@ -1250,6 +1251,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   variationsRef.current = variations;
   const variationStripRef = useRef<HTMLDivElement>(null);
   const [shareOpen,  setShareOpen]  = useState(false);
+  // "Share with my builder" (Project Pass and Pro)
+  const [builderShare, setBuilderShare] = useState(false);
 
   // The query string we arrived with. The effect below tidies the address bar,
   // so later effects read this instead of window.location.
@@ -2989,6 +2992,13 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       </button>
                     </div>
 
+                    {/* Project Pass and Pro: a project page to share with their builder */}
+                    <button type="button" onClick={() => (hasProAccess(userStatus) ? setBuilderShare(true) : setPaywall("builder"))}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-terracotta/30 bg-terracotta/5 py-3 text-sm font-bold text-terracotta transition-all duration-200 hover:border-terracotta/60 hover:bg-terracotta/10">
+                      {hasProAccess(userStatus) || userStatus.loading ? <HardHat size={15} /> : <Lock size={14} />} Share with my builder
+                      {!hasProAccess(userStatus) && !userStatus.loading && <span className="rounded-full bg-terracotta/15 px-1.5 py-0.5 text-[9px] font-bold uppercase">Pass</span>}
+                    </button>
+
                     {/* Pro: more options for clients */}
                     <div className="grid grid-cols-2 gap-2">
                       <button type="button" onClick={handleVariations}
@@ -3291,6 +3301,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       )}
 
       {brandPrompt === "open" && <ProWelcome onClose={() => setBrandPrompt(null)} />}
+      {builderShare && <BuilderShareModal estimate={shownEstimate} onClose={() => setBuilderShare(false)} />}
       {shareOpen && (
         <ShareModal estimate={shownEstimate} onClose={() => setShareOpen(false)}
           options={variations.filter((v) => v.status === "done" && v.url).map((v) => ({ label: variationLabel(v), url: v.url! }))} />

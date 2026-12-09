@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const LAST_UPDATED = "8 December 2026";
+const LAST_UPDATED = "9 December 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -51,6 +51,7 @@ export default function PrivacyPage() {
               <><strong>Account details.</strong> When you sign in with Google we receive your email address and a unique account ID. We don&apos;t receive your Google password.</>,
               <><strong>Your designs.</strong> The finishes, room size, budget and notes you choose in the design tool, the AI instructions (prompt) built from them, and the AI-generated preview images. We store each preview with the date and time it was made and the room type.</>,
               <><strong>Room photos.</strong> If you upload a photo of your room, it&apos;s sent to our AI provider to create your preview. If you send it from your phone to your computer with the QR code, we hold it only until your computer picks it up (deleted then, or after an hour at most).</>,
+              <><strong>Shared pages and messages.</strong> If you share a design (with your builder, or as a Pro user with a client), we keep the page with its images, finishes and estimate, the messages, approvals and updates posted on it, and the names and contact details people add there. Anyone with the link can see the page and its messages, so don&apos;t post anything you&apos;d want kept private. If you enter your builder&apos;s email, we email them the link, and each new message is emailed to the other side. Turn a page off in My Account and it&apos;s deleted.</>,
               <><strong>Previews made before you sign in.</strong> If you make a preview without signing in, we keep a copy of the AI-generated image (not your original photo) with the room type and time, linked only to a random ID in a cookie, for 30 days and then delete it. Only the Reno Ready team can see it, to check the quality of previews and improve the tool.</>,
               <><strong>Drafts.</strong> While you design, your choices, room photo and latest preview are saved automatically so you can pick up where you left off. On your device they&apos;re kept in your browser&apos;s storage. Once you&apos;re signed in, they&apos;re also saved privately to your account and listed under My Account, where you can delete any draft at any time. We keep your 12 most recent drafts.</>,
               <><strong>Usage of free previews.</strong> How many previews you&apos;ve generated, so we can apply the free limit.</>,

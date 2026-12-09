@@ -1,6 +1,9 @@
 /**
- * /api/shares/:id/reply — the client's reply on a shared design (public, no account).
- *   POST { kind: "approve" | "question", option?, name, contact, message?, website? }
+ * /api/shares/:id/reply — a reply on a shared design or project page.
+ *   POST { kind: "approve" | "question" | "message", option?, name, contact, message?, website? }
+ *        Guests need no account. When the page's owner is signed in, a "message" is
+ *        posted as them (no name or contact needed) and emailed to the guest.
+ *        A guest's "message" needs a name; contact is optional (the thread is the way back).
  *        option: the label they were looking at, when several options were shared
  *        `website` is a honeypot: real people never see it, bots fill it in.
  *
@@ -12,7 +15,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { addShareReply, isShareId, shareOwner, type ShareReply } from "@/lib/shareStore";
+import { addShareReply, getShare, guestEmailFor, isShareId, ownerDisplayName, shareOwner, shareReplies, type ShareReply } from "@/lib/shareStore";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendThreadAlert } from "@/lib/projectEmails";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (typeof body.website === "string" && body.website.trim()) return NextResponse.json({ ok: true });   // honeypot
 
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  if (body.kind === "message") return postMessage(req, id, text(body.message, 2000), text(body.name, 80), text(body.contact, 120));
   const kind = body.kind === "approve" ? "approve" : body.kind === "question" ? "question" : null;
   const name = text(body.name, 80);
   const contact = text(body.contact, 120);
@@ -38,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (kind === "question" && !message) return NextResponse.json({ error: "Type your question." }, { status: 400 });
 
   const option = text(body.option, 8) || null;
-  const reply: Omit<ShareReply, "at"> = { kind, option, name, contact, message };
+  const reply: Omit<ShareReply, "at"> = { kind, from: "guest", option, name, contact, message };
   let share;
   try {
     share = await addShareReply(id, reply);
@@ -86,4 +92,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
   }
   return NextResponse.json({ ok: true });
+}
+
+/** A message on the thread, from the owner (signed in) or a guest; emailed to the other side */
+async function postMessage(req: NextRequest, id: string, message: string, name: string, contact: string) {
+  if (!message) return NextResponse.json({ error: "Type a message." }, { status: 400 });
+  const share = await getShare(id).catch(() => null);
+  if (!share) return NextResponse.json({ error: "This page has been turned off." }, { status: 404 });
+  const viewer = await createSupabaseServerClient().then((s) => s.auth.getUser()).then((r) => r.data.user).catch(() => null);
+  const isOwner = viewer?.id === share.ownerId;
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+  if (!isOwner && !name) return NextResponse.json({ error: "Add your name." }, { status: 400 });
+
+  const owner = await shareOwner(share.ownerId).catch(() => ({ brand: null, email: null }));
+  const author = isOwner ? ownerDisplayName(share, owner.brand?.businessName) : name;
+  const before = await shareReplies(id);
+  try {
+    await addShareReply(id, { kind: "message", from: isOwner ? "owner" : "guest", name: author, contact: isOwner ? "" : contact, message });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg === "Too many replies") return NextResponse.json({ error: "This page has reached its message limit. Start a new page or contact them directly." }, { status: 429 });
+    console.error("[share-message] save failed:", msg);
+    return NextResponse.json({ error: "Couldn't send that. Please try again." }, { status: 500 });
+  }
+
+  const link = `${req.nextUrl.origin}/s/${id}`;
+  const to = isOwner ? guestEmailFor(share, before) : owner.email;
+  const emailed = to
+    ? await sendThreadAlert({ record: share, to, author, kind: "message", message, link, toOwner: !isOwner, replyTo: isOwner ? viewer?.email : isEmail ? contact : null })
+    : false;
+  return NextResponse.json({ ok: true, emailed });
 }

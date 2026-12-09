@@ -30,8 +30,8 @@ import { ROOM_PAGES } from "@/lib/roomPages";
 import type { RoomType } from "@/lib/roomTypes";
 import type { AccountResponse } from "@/app/api/account/route";
 
-interface ShareReplySummary { kind: "approve" | "question"; option?: string | null; name: string; contact: string; message: string | null; at: string }
-interface ShareSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; options?: string[]; firstViewedAt?: string | null; replies: ShareReplySummary[] }
+interface ShareReplySummary { kind: "approve" | "question" | "message" | "version"; from?: "owner" | "guest"; option?: string | null; name: string; contact: string; message: string | null; at: string }
+interface ShareSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; options?: string[]; firstViewedAt?: string | null; audience?: "client" | "builder"; guest?: { name: string | null; email: string | null } | null; replies: ShareReplySummary[] }
 interface BriefSummary { id: string; createdAt: string; room: string; estimate: number; timeline: string | null; address: string | null; reportUrl: string | null; renderUrl: string | null }
 import { cn, formatAUD } from "@/lib/utils";
 
@@ -98,9 +98,11 @@ export default function AccountPage() {
       setState("ready");
       setDrafts(await listAccountDrafts() ?? []);
       fetch("/api/leads", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { briefs: [] })).then((d) => setBriefs(d.briefs ?? [])).catch(() => setBriefs([]));
+      // shared pages: Pro's client links and anyone's project pages for their builder (kept after a pass ends)
+      fetch("/api/shares", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { shares: [] }))
+        .then((d) => setShares(d.shares?.length || acct.plan.kind === "pro" || acct.plan.kind === "admin" ? d.shares ?? [] : null))
+        .catch(() => setShares(null));
       if (acct.plan.kind === "pro" || acct.plan.kind === "admin") {
-        const r = await fetch("/api/shares", { cache: "no-store" }).catch(() => null);
-        setShares(r?.ok ? (await r.json()).shares : []);
         fetch("/api/brand", { cache: "no-store" }).then((b) => (b.ok ? b.json() : null)).then((d) => d && setBranded(!!d.brand)).catch(() => {});
       }
     } catch {
@@ -442,12 +444,12 @@ export default function AccountPage() {
         {shares !== null && (
           <section>
             <div className="mb-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-charcoal"><Link2 size={18} className="text-terracotta" /> Client links</h2>
-              <p className="text-sm text-charcoal/50">Private before/after pages you&apos;ve shared, with your branding. Clients can approve a design or ask a question, and their replies show here. Turn one off and the link stops working.</p>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-charcoal"><Link2 size={18} className="text-terracotta" /> Shared pages</h2>
+              <p className="text-sm text-charcoal/50">Private pages you&apos;ve shared with a builder or client. Messages, approvals and updates show on each page, and the latest are here. Turn one off and the link stops working.</p>
             </div>
             {shares.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-sand-300 bg-white/40 px-6 py-8 text-center text-sm text-charcoal/50">
-                No links yet. Tap &ldquo;Share with client&rdquo; under any preview to make one.
+                No shared pages yet. Tap &ldquo;Share with my builder&rdquo; or &ldquo;Share with client&rdquo; under any preview to make one.
               </div>
             ) : (
               <div className="flex flex-col divide-y divide-sand-100 overflow-hidden rounded-2xl border border-sand-200 bg-white/80">
@@ -461,7 +463,7 @@ export default function AccountPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-charcoal">{sh.title}</p>
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-charcoal/50">
-                        <span>{roomName(sh.roomType)}{sh.options && sh.options.length > 1 ? ` · ${sh.options.length} options` : ""} · shared {fmtDate(sh.createdAt)}</span>
+                        <span>{sh.audience === "builder" ? `With ${sh.guest?.name ?? "your builder"} · ` : ""}{roomName(sh.roomType)}{sh.options && sh.options.length > 1 ? ` · ${sh.options.length} options` : ""} · shared {fmtDate(sh.createdAt)}</span>
                         <span className={cn("flex items-center gap-1 font-semibold", sh.firstViewedAt ? "text-charcoal/60" : "text-charcoal/35")}>
                           <Eye size={12} /> {sh.firstViewedAt ? `Opened ${fmtDate(sh.firstViewedAt)}` : "Not opened yet"}
                         </span>
@@ -495,18 +497,28 @@ export default function AccountPage() {
                   </div>
                   {sh.replies.length > 0 && (
                     <ul className="mt-2.5 flex flex-col gap-2 sm:ml-[76px]">
-                      {[...sh.replies].reverse().map((r, i) => (
+                      {[...sh.replies].reverse().slice(0, 3).map((r, i) => (
                         <li key={i} className="rounded-xl bg-sand-50 px-3 py-2 text-sm">
                           <p className="flex flex-wrap items-center gap-x-2 text-xs text-charcoal/50">
-                            <span className="font-bold text-charcoal">{r.name}</span>
-                            <span className={r.kind === "approve" ? "font-semibold text-emerald-700" : "font-semibold text-terracotta"}>{r.kind === "approve" ? (r.option ? `approved option ${r.option}` : "approved it") : r.option ? `asked about option ${r.option}` : "asked a question"}</span>
+                            <span className="font-bold text-charcoal">{r.from === "owner" ? "You" : r.name}</span>
+                            <span className={r.kind === "approve" ? "font-semibold text-emerald-700" : "font-semibold text-terracotta"}>
+                              {r.kind === "approve" ? (r.option ? `approved option ${r.option}` : "approved it")
+                                : r.kind === "message" ? "sent a message"
+                                : r.kind === "version" ? "posted an updated design"
+                                : r.option ? `asked about option ${r.option}` : "asked a question"}
+                            </span>
                             <span>{fmtDate(r.at)}</span>
                           </p>
                           {r.message && <p className="mt-1 whitespace-pre-line text-charcoal/75">{r.message}</p>}
-                          <a href={r.contact.includes("@") ? `mailto:${r.contact}` : `tel:${r.contact.replace(/[^\d+]/g, "")}`}
-                            className="mt-1 inline-block text-xs font-bold text-terracotta hover:underline">{r.contact}</a>
+                          {r.contact && (
+                            <a href={r.contact.includes("@") ? `mailto:${r.contact}` : `tel:${r.contact.replace(/[^\d+]/g, "")}`}
+                              className="mt-1 inline-block text-xs font-bold text-terracotta hover:underline">{r.contact}</a>
+                          )}
                         </li>
                       ))}
+                      {sh.replies.length > 3 && (
+                        <li><a href={`/s/${sh.id}`} target="_blank" rel="noopener" className="text-xs font-bold text-terracotta hover:underline">See all {sh.replies.length} and reply on the page</a></li>
+                      )}
                     </ul>
                   )}
                   </div>

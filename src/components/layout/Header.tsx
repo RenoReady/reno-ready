@@ -113,22 +113,20 @@ export default function Header() {
 
         {/* ── Logo (+ wordmark on landing page) ─────────────────── */}
         <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
+          {/* The house-and-tick mark on its own: the full logo (with its own small
+              wordmark) was too small to read on phones */}
           <Image
-            src="/logo.png"
+            src="/logo-mark.png"
             alt="Reno Ready"
-            height={150}
-            width={150}
-            style={{ mixBlendMode: "multiply" }}
+            height={232}
+            width={256}
             priority
-            className={cn(
-              "w-auto transition-opacity duration-200 group-hover:opacity-75",
-              isAppRoute ? "h-12 sm:h-[120px]" : "h-12 sm:h-[120px]",
-            )}
+            className="h-9 w-auto transition-opacity duration-200 group-hover:opacity-75 sm:h-14"
           />
           {/* Wordmark — landing page only, hidden on app routes where space is tight */}
           {!isAppRoute && (
             <div className="flex flex-col leading-tight">
-              <span className="text-base sm:text-2xl font-bold text-charcoal tracking-tight leading-none transition-colors duration-200 group-hover:text-terracotta">
+              <span className="text-lg sm:text-2xl font-bold text-charcoal tracking-tight leading-none transition-colors duration-200 group-hover:text-terracotta">
                 Reno Ready
               </span>
               <span className="hidden sm:block text-xs text-charcoal/45 font-medium tracking-wide mt-0.5">

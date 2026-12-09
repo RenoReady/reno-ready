@@ -4,7 +4,7 @@
  * what they use, and each account's own timeline for the Users table.
  */
 
-import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, furthestStep, groupPeople, type FunnelStep, type Person } from "@/lib/funnel";
+import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, furthestStep, groupPeople, type FunnelEvent, type FunnelStep, type Person } from "@/lib/funnel";
 
 export const ROOMS = ["bathroom", "kitchen", "bedroom"] as const;
 
@@ -33,9 +33,10 @@ const lastWith = <K extends keyof Person["events"][number]>(p: Person, k: K) => 
   return null;
 };
 
-export async function journeyReport(days: number, excludeUserIds: string[]): Promise<JourneyReport> {
+/** `events` lets a caller that already fetched the period's events (the admin Overview) skip a second read */
+export async function journeyReport(days: number, excludeUserIds: string[], prefetched?: FunnelEvent[]): Promise<JourneyReport & { allPeople: Person[] }> {
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const events = await fetchEvents(since);
+  const events = prefetched ?? await fetchEvents(since);
   const people = groupPeople(events, excludeUserIds);
 
   const funnel: FunnelRow[] = FUNNEL_STEPS.map((step) => ({ step, label: STEP_LABEL[step], all: 0, byRoom: { bathroom: 0, kitchen: 0, bedroom: 0 } }));
@@ -62,6 +63,7 @@ export async function journeyReport(days: number, excludeUserIds: string[]): Pro
   }
 
   return {
+    allPeople: people,
     days, people: people.length, funnel, previewsFailed, previewsMade,
     cities: top(cities, 10), postcodes: top(postcodes, 10), devices: top(devices, 3), returning, byUser,
   };

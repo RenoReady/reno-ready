@@ -390,6 +390,9 @@ function publicResult({ detail: _detail, ...rest }: GenerateResponse): GenerateR
 
 
 // ── Route handler ──────────────────────────────────────────────────
+/** "took 23.4s": how long a preview took, read back by the admin Renders page (lib/adminData.ts) */
+const tookLabel = (startedMs: number) => `took ${((Date.now() - startedMs) / 1000).toFixed(1)}s`;
+
 export async function POST(req: NextRequest): Promise<NextResponse<GenerateResponse>> {
   // for the journey funnel's "preview failed" when something throws
   let failedFor: { userId: string; room: string | undefined; edit: boolean } | null = null;
@@ -415,9 +418,10 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
           error:            "Sign in to generate previews.",
         });
       }
+      const started = Date.now();
       const result = isMockMode() ? await handleMock(body.selections) : await handleReal(body, "1K");
       await logEvent(req, result.success
-        ? { step: "preview", room: body.roomType, detail: ["signed out", result.detail].filter(Boolean).join(" · ") }
+        ? { step: "preview", room: body.roomType, detail: ["signed out", result.detail, tookLabel(started)].filter(Boolean).join(" · ") }
         : { step: "preview_failed", room: body.roomType, detail: `signed out: ${result.detail || result.error || "failed"}` });
       if (result.success) {
         await markAnonPreviewDone(slot.id);
@@ -462,6 +466,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
 
     // ── Run generation ────────────────────────────────────────────
     let result: GenerateResponse;
+    const started = Date.now();
     if (isMockMode()) {
       console.info("[generate] Running in MOCK mode — set GOOGLE_API_KEY to enable real generation.");
       result = await handleMock(body.selections);
@@ -471,7 +476,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
     }
 
     await logEvent(req, result.success
-      ? { step: kind === "edit" ? "edit" : "preview", userId: user.id, room: body.roomType, detail: [body.variation ? "variations" : null, result.detail].filter(Boolean).join(" · ") || null }
+      ? { step: kind === "edit" ? "edit" : "preview", userId: user.id, room: body.roomType, detail: [body.variation ? "variations" : null, result.detail, tookLabel(started)].filter(Boolean).join(" · ") || null }
       : { step: "preview_failed", userId: user.id, room: body.roomType, detail: (kind === "edit" ? "edit: " : "") + (result.detail || result.error || "failed") });
     failedFor = null;
 

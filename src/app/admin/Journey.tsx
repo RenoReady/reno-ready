@@ -11,23 +11,23 @@ import type { Person } from "@/lib/funnel";
 const PERIODS = [7, 30, 90];
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
 
-export default function Journey({ report }: { report: JourneyReport }) {
+export default function Journey({ report, basePath = "/admin" }: { report: JourneyReport; basePath?: string }) {
   const { funnel, people, days } = report;
   const visitors = funnel[0]?.all || people;
   const roomTotals = Object.fromEntries(ROOMS.map((r) => [r, funnel.find((f) => f.step === "room")?.byRoom[r] ?? 0])) as Record<(typeof ROOMS)[number], number>;
 
   return (
-    <section className="mb-10">
+    <section className="mb-6">
       <div className="flex items-end justify-between mb-4 gap-4 flex-wrap">
         <div>
-          <h2 className="text-2xl font-bold text-charcoal">Visitor journey</h2>
+          <h2 className="text-lg font-bold text-charcoal">Visitor journey</h2>
           <p className="text-sm text-charcoal/45 mt-1">
             How far people get, counted once per person (your own account left out). Tracking started 27 Oct 2026.
           </p>
         </div>
         <div className="flex gap-1 rounded-xl bg-white border border-sand-200 p-1 text-xs font-bold">
           {PERIODS.map((d) => (
-            <Link key={d} href={`/admin?days=${d}`} scroll={false}
+            <Link key={d} href={`${basePath}?days=${d}`} scroll={false}
               className={cn("rounded-lg px-3 py-1.5", d === days ? "bg-charcoal text-white" : "text-charcoal/55 hover:text-charcoal")}>
               {d} days
             </Link>
@@ -36,7 +36,7 @@ export default function Journey({ report }: { report: JourneyReport }) {
       </div>
 
       {people === 0 ? (
-        <div className="rounded-2xl bg-white border border-sand-200 p-10 text-center">
+        <div className="rounded-xl bg-white border border-sand-200 p-10 text-center">
           <p className="text-sm text-charcoal/55">No visits recorded in the last {days} days yet. They&apos;ll appear here as people use the site.</p>
         </div>
       ) : (
@@ -46,7 +46,7 @@ export default function Journey({ report }: { report: JourneyReport }) {
               { label: "People", value: people, hint: `${report.returning} came back more than once` },
               ...ROOMS.map((r) => ({ label: `${r[0].toUpperCase()}${r.slice(1)}`, value: roomTotals[r], hint: `${pct(roomTotals[r], funnel[1]?.all ?? 0)} of people who opened the tool` })),
             ].map((s) => (
-              <div key={s.label} className="rounded-2xl bg-white border border-sand-200 p-5">
+              <div key={s.label} className="rounded-xl bg-white border border-sand-200 p-5">
                 <p className="text-xs font-bold uppercase tracking-wider text-charcoal/45">{s.label}</p>
                 <p className="mt-1 text-3xl font-bold text-charcoal tabular-nums">{s.value}</p>
                 <p className="mt-1 text-xs text-charcoal/45">{s.hint}</p>
@@ -55,7 +55,7 @@ export default function Journey({ report }: { report: JourneyReport }) {
           </div>
 
           {/* The funnel */}
-          <div className="rounded-2xl bg-white border border-sand-200 overflow-x-auto">
+          <div className="rounded-xl bg-white border border-sand-200 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-50 text-left text-xs uppercase tracking-wider text-charcoal/45">
                 <tr>
@@ -112,7 +112,7 @@ export default function Journey({ report }: { report: JourneyReport }) {
 
 function CountList({ title, note, rows, total }: { title: string; note: string; rows: { name: string; people: number }[]; total: number }) {
   return (
-    <div className="rounded-2xl bg-white border border-sand-200 p-5">
+    <div className="rounded-xl bg-white border border-sand-200 p-5">
       <p className="text-xs font-bold uppercase tracking-wider text-charcoal/45">{title}</p>
       <p className="text-xs text-charcoal/40 mb-3">{note}</p>
       {rows.length === 0 ? (

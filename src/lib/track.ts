@@ -9,7 +9,7 @@ import { pixel } from "@/lib/metaPixel";
 /** Journey steps that are also Meta Pixel events (for the Facebook / Instagram ads) */
 const PIXEL_EVENT: Partial<Record<ClientStep, string>> = { room: "ViewContent", photo: "CustomizeProduct", checkout: "InitiateCheckout" };
 
-export type ClientStep = "visit" | "room" | "photo" | "style" | "generate" | "signin_shown" | "paywall" | "checkout" | "postcode" | "left" | "example" | "a2hs";
+export type ClientStep = "visit" | "room" | "photo" | "style" | "generate" | "signin_shown" | "paywall" | "checkout" | "postcode" | "left" | "example" | "a2hs" | "feedback" | "stopped_why";
 
 export function track(step: ClientStep, data: { room?: string | null; detail?: string | null; postcode?: string; returning?: boolean } = {}): void {
   if (typeof window === "undefined") return;

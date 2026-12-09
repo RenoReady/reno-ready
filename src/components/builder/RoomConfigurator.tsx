@@ -26,6 +26,8 @@ import {
   calcEstimatedCost,
 } from "@/lib/types";
 import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
+import StoppedWhy from "@/components/ui/StoppedWhy";
+import PreviewFeedback from "@/components/builder/PreviewFeedback";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
 import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeDraftModal";
@@ -1422,6 +1424,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   }, []);
   // Which upgrade pop-up is open (null = none)
   const [paywall,            setPaywall]            = useState<PaywallReason | null>(null);
+  // closed the paywall after running out of free renders/edits: ask what stopped them
+  const [askWhy,             setAskWhy]             = useState<PaywallReason | null>(null);
   const [showBriefModal,     setShowBriefModal]     = useState(false);
   // a real AI preview arrived this visit: phones then get the "save to home screen" card
   const [gotPreview,         setGotPreview]         = useState(false);
@@ -2912,6 +2916,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 historyIdx={historyIdx}
                 onNavigateHistory={navigateHistory}
               />
+              <PreviewFeedback
+                room={roomType}
+                areaRef={canvasRef}
+                ready={hasPreview && !exampleShown && viewportState === "ready" && !isGenerating && !refinementMode
+                  && !paywall && !askWhy && !showAuthModal && !showBriefModal && !shareOpen && !builderShare}
+              />
 
             {variations.length > 0 && (
               <div className="rounded-2xl border border-sand-200 bg-white/70 p-3">
@@ -3320,9 +3330,14 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       {paywall && (
         <PaywallModal
           reason={paywall}
-          onClose={() => setPaywall(null)}
+          onClose={() => {
+            // out of free renders or edits and closed it without paying
+            if ((paywall === "limit" || paywall === "refine") && !hasProAccess(userStatus)) setAskWhy(paywall);
+            setPaywall(null);
+          }}
         />
       )}
+      {askWhy && !paywall && <StoppedWhy reason={askWhy} room={roomType} onDone={() => setAskWhy(null)} />}
 
       {/* Project Brief modal */}
       {showBriefModal && (

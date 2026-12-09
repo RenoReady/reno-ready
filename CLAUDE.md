@@ -50,3 +50,8 @@ npm run dev
 
 - Claude merges its own pull requests once the build and Vercel preview pass (about 95% of changes).
 - Ask Braiden to check before merging anything big: changes that affect the whole site (layout, navigation, branding, pricing or plans, payments, sign-in) or anything risky.
+
+## Supabase SQL (Braiden's rule, 9 Dec 2026)
+
+- Claude can't reach the database, so Braiden runs SQL himself in Supabase → SQL Editor → New query.
+- Whenever Claude gives him SQL to run, also give a short title to save the query under (instead of "Untitled query"), e.g. "2026-12-08 Account type + signed-out previews".

@@ -42,19 +42,31 @@ function periodKey(tier: Tier, expiresAt: string | null): string {
   return tier;
 }
 
+/** The profile columns an allowance needs */
+export interface AllowanceProfile {
+  generation_count?: number | null;
+  subscription_plan?: string | null;
+  subscription_expires_at?: string | null;
+  stripe_customer_id?: string | null;
+}
+
 /** What this user has used and may use right now */
 export async function getAllowance(user: User): Promise<Allowance> {
-  const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   const { data: profile } = await createSupabaseServiceRoleClient()
     .from("profiles")
     .select("generation_count, subscription_plan, subscription_expires_at, stripe_customer_id")
     .eq("id", user.id)
     .single();
+  return allowanceFrom(user, (profile ?? null) as AllowanceProfile | null);
+}
 
-  const plan = (profile?.subscription_plan as string | null) ?? null;
-  const expiresAt = (profile?.subscription_expires_at as string | null) ?? null;
+/** getAllowance without the database read (the admin dashboard reads every profile at once) */
+export function allowanceFrom(user: Pick<User, "email" | "app_metadata">, profile: AllowanceProfile | null): Allowance {
+  const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  const plan = profile?.subscription_plan ?? null;
+  const expiresAt = profile?.subscription_expires_at ?? null;
   const tier = tierFor(plan, expiresAt, isAdmin);
-  const generationCount = (profile?.generation_count as number | undefined) ?? 0;
+  const generationCount = profile?.generation_count ?? 0;
 
   const meta = (user.app_metadata?.usage ?? {}) as UsageMeta;
   const current = meta.key === periodKey(tier, expiresAt);
@@ -69,7 +81,7 @@ export async function getAllowance(user: User): Promise<Allowance> {
     tier, plan, expiresAt, rendersUsed, editsUsed,
     rendersLimit: limits?.renders ?? null,
     editsLimit: limits?.edits ?? null,
-    stripeCustomerId: (profile?.stripe_customer_id as string | null) ?? null,
+    stripeCustomerId: profile?.stripe_customer_id ?? null,
     generationCount,
   };
 }

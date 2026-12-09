@@ -4,9 +4,7 @@
  */
 
 import { Search } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
-import { errorText, loadCustomers, msAgo, requireAdmin, type Customer } from "@/lib/adminData";
-import { fetchRevenue } from "@/lib/stripeRevenue";
+import { adminRevenue, errorText, loadCustomers, msAgo, requireAdmin, type Customer } from "@/lib/adminData";
 import { journeyReport } from "@/lib/journeyReport";
 import { Empty, Kpi, KpiGrid, PageHeader, Panel, Pill, SetupCard, Table, Tabs, Td, Th, ago, fmtDate, money } from "../ui";
 import { BillingCell, PlanCell, SourceCell, StatusPill, TypeBadge, UsageCell } from "../customerCells";
@@ -34,7 +32,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const { show = "all", q = "" } = await searchParams;
   const [report, revenue, designs] = await Promise.all([
     loadCustomers().catch((e: unknown) => ({ error: errorText(e, "Couldn't load accounts") })),
-    fetchRevenue(ADMIN_EMAIL),
+    adminRevenue(),
     fetchDesigns(500),
   ]);
 

@@ -2,9 +2,9 @@
 
 /** The admin sidebar (a scrolling tab row on phones), highlighting the current page */
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Filter, ImageIcon, Hammer, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard, Users, Filter, ImageIcon, Hammer, ArrowUpRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -29,6 +29,7 @@ export default function AdminNav() {
           )}>
           <Icon size={15} strokeWidth={2.25} />
           {label}
+          <Pending />
         </Link>
       ))}
       <Link href="/" className="hidden items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-charcoal/45 hover:text-charcoal lg:mt-4 lg:flex">
@@ -36,4 +37,10 @@ export default function AdminNav() {
       </Link>
     </nav>
   );
+}
+
+/** A spinner on the link that was just clicked, until its page arrives */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? <Loader2 size={13} className="ml-auto animate-spin" aria-label="Loading" /> : null;
 }

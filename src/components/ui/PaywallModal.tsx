@@ -13,7 +13,7 @@ import { X, Sparkles } from "lucide-react";
 import PricingPlans from "@/components/ui/PricingPlans";
 import { track } from "@/lib/track";
 
-export type PaywallReason = "limit" | "pass_limit" | "refine" | "report" | "watermark" | "upgrade" | "4k" | "variations" | "share" | "project";
+export type PaywallReason = "limit" | "pass_limit" | "refine" | "report" | "watermark" | "upgrade" | "4k" | "variations" | "share" | "project" | "builder";
 
 const REASON_COPY: Record<PaywallReason, { title: string; body: string }> = {
   limit:      { title: "Unlock Full 2K Designs & Contractor PDF Reports", body: "You’ve used your free previews. Keep designing in full 2K, with no watermark." },
@@ -26,6 +26,7 @@ const REASON_COPY: Record<PaywallReason, { title: string; body: string }> = {
   variations: { title: "4 variations per click is part of Reno Ready Pro", body: "See four takes on the same room at once, so you and your clients can compare options." },
   project:    { title: "Whole-home reports are part of Reno Ready Pro",   body: "Every room, its render, finishes and costs, plus the project total, in one PDF you can hand to a builder." },
   share:      { title: "Client share links are part of Reno Ready Pro",   body: "Send a private before/after page to a client. No account needed to view it." },
+  builder:    { title: "Share your project with your builder",             body: "Included with the $19 Project Pass: one private page for your design, estimate, messages and updates, instead of texts and screenshots. Your builder doesn’t need an account." },
 };
 
 interface PaywallModalProps {

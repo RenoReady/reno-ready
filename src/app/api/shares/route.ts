@@ -1,15 +1,19 @@
 /**
  * /api/shares — client share links (Reno Ready Pro)
  *   GET   → { shares }  the signed-in user's links, newest first
- *   POST  → { share, url }  body: { roomType, title?, message?, estimate?, rows?, after | options, before? }
+ *   POST  → { share, url, emailed }  body: { roomType, title?, message?, estimate?, rows?, after | options, before?,
+ *                                     audience?, ownerName?, guestName?, guestEmail? }
  *          options: [{ label, image }] (2–4) to let the client choose. Images as JPEG data URLs.
+ *          audience "builder": a homeowner's project page for their builder (Project Pass or Pro);
+ *          guestEmail, if given, gets an invite. Otherwise a client page (Pro).
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAllowance } from "@/lib/usage";
-import { isProTier } from "@/lib/plans";
+import { isPaidTier, isProTier } from "@/lib/plans";
 import { createShare, listShares } from "@/lib/shareStore";
+import { sendProjectInvite } from "@/lib/projectEmails";
 
 export const dynamic = "force-dynamic";
 
@@ -34,12 +38,20 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  if (!isProTier((await getAllowance(user)).tier)) {
-    return NextResponse.json({ error: "Client share links are part of Reno Ready Pro.", upgrade_required: true }, { status: 403 });
-  }
-
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
+  const forBuilder = body.audience === "builder";
+  const tier = (await getAllowance(user)).tier;
+  if (forBuilder ? !isPaidTier(tier) : !isProTier(tier)) {
+    return NextResponse.json({
+      error: forBuilder ? "Sharing with your builder is part of the 7-Day Project Pass." : "Client share links are part of Reno Ready Pro.",
+      upgrade_required: true,
+    }, { status: 403 });
+  }
+  const guestEmail = typeof body.guestEmail === "string" ? body.guestEmail.trim() : "";
+  if (forBuilder && guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(guestEmail)) {
+    return NextResponse.json({ error: "Check your builder's email address." }, { status: 400 });
+  }
   const roomType = ROOMS.find((r) => r === body.roomType);
   if (!roomType) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const str = (v: unknown) => (typeof v === "string" ? v : null);
@@ -54,12 +66,25 @@ export async function POST(req: NextRequest) {
       after:    body.after,
       before:   body.before,
       options:  body.options,
+      ...(forBuilder && {
+        audience: "builder" as const,
+        ownerName: str(body.ownerName) ?? firstName(user.user_metadata),
+        guest: { name: str(body.guestName), email: guestEmail || null },
+      }),
     });
-    return NextResponse.json({ share, url: `${req.nextUrl.origin}/s/${share.id}` });
+    const url = `${req.nextUrl.origin}/s/${share.id}`;
+    const emailed = forBuilder && guestEmail ? await sendProjectInvite(share, url, user.email ?? null) : false;
+    return NextResponse.json({ share, url, emailed });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";
     console.error("[shares] create failed:", msg);
     const userFacing = msg.startsWith("Invalid") || msg.startsWith("You can have");
     return NextResponse.json({ error: userFacing ? msg : "Couldn't create the link. Please try again." }, { status: userFacing ? 400 : 500 });
   }
+}
+
+/** First name from the Google profile, for "Sarah's bathroom project" */
+function firstName(meta: Record<string, unknown> | undefined): string | null {
+  const full = typeof meta?.full_name === "string" ? meta.full_name : typeof meta?.name === "string" ? meta.name : "";
+  return full.trim().split(/\s+/)[0] || null;
 }

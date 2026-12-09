@@ -10,9 +10,7 @@
 
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, ChevronRight, ImageIcon } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
-import { errorText, isoDaysAgo, loadCustomers, msAgo, periodFrom, renderHealth, requireAdmin } from "@/lib/adminData";
-import { fetchRevenue } from "@/lib/stripeRevenue";
+import { adminRevenue, errorText, isoDaysAgo, loadCustomers, msAgo, periodFrom, renderHealth, requireAdmin } from "@/lib/adminData";
 import { fetchEvents, STEP_LABEL, type FunnelStep } from "@/lib/funnel";
 import { journeyReport } from "@/lib/journeyReport";
 import { listLeads } from "@/lib/leadStore";
@@ -32,7 +30,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
 
   const [report, revenue, events, leads, recent] = await Promise.all([
     loadCustomers().catch((e: unknown) => ({ error: errorText(e, "Couldn't load accounts") })),
-    fetchRevenue(ADMIN_EMAIL),
+    adminRevenue(),
     fetchEvents(since).catch((e: unknown) => ({ error: errorText(e, "Couldn't load funnel events") })),
     listLeads().catch(() => []),
     fetchDesigns(6),

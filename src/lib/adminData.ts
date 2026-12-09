@@ -19,7 +19,7 @@ import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/l
 import { ADMIN_EMAIL } from "@/lib/config";
 import { planTierFor, type AccountType, type PlanTier, type Tier } from "@/lib/plans";
 import { allowanceFrom } from "@/lib/usage";
-import { netByCustomer } from "@/lib/stripeRevenue";
+import { fetchRevenue, netByCustomer } from "@/lib/stripeRevenue";
 import { TRACKING_STARTED } from "@/lib/attributionReport";
 import type { Attribution } from "@/lib/attribution";
 import type { FunnelEvent, Person } from "@/lib/funnel";
@@ -31,6 +31,26 @@ export const periodFrom = (raw: string | undefined, fallback = 30): number =>
 /** Time helpers for the (per-request, server-rendered) admin pages */
 export const msAgo = (ms: number) => Date.now() - ms;
 export const isoDaysAgo = (days: number) => new Date(msAgo(days * 86_400_000)).toISOString();
+
+/**
+ * Keeps a slow result (Stripe, the account list) for a minute, so clicking
+ * between admin pages doesn't redo the same calls. Per server instance; a
+ * failed result is never kept.
+ */
+const memoStore = new Map<string, { at: number; value: Promise<unknown> }>();
+export function memo<T>(key: string, fn: () => Promise<T>, ttlMs = 60_000): Promise<T> {
+  const hit = memoStore.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const value = fn().then((v) => {
+    if (v && typeof v === "object" && "error" in v) memoStore.delete(key);
+    return v;
+  }, (err) => { memoStore.delete(key); throw err; });
+  memoStore.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** Stripe revenue totals, shared by the admin pages for a minute */
+export const adminRevenue = () => memo("revenue", () => fetchRevenue(ADMIN_EMAIL));
 
 /** Redirects anyone but the admin; returns the admin's email */
 export async function requireAdmin(): Promise<string> {
@@ -202,7 +222,12 @@ export interface CustomersReport {
 }
 
 export async function loadCustomers(adminEmail: string = ADMIN_EMAIL): Promise<CustomersReport> {
-  const [users, profiles, net, billing] = await Promise.all([allUsers(), allProfiles(), netByCustomer(adminEmail), stripeBilling(adminEmail)]);
+  // accounts and profiles are read fresh (a granted pass shows at once); Stripe is kept a minute
+  const [users, profiles, net, billing] = await Promise.all([
+    allUsers(), allProfiles(),
+    memo(`net:${adminEmail}`, () => netByCustomer(adminEmail)),
+    memo(`billing:${adminEmail}`, () => stripeBilling(adminEmail)),
+  ]);
   const profileOf = new Map(profiles.map((p) => [p.id, p]));
   const started = Date.parse(TRACKING_STARTED);
   const paymentsError = "error" in net ? net.error : null;

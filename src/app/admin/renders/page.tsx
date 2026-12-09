@@ -3,10 +3,10 @@
  * the latest failures, recent images (signed in / signed out) and what people design.
  */
 
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ADMIN_EMAIL } from "@/lib/config";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { errorText, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type RenderHealth } from "@/lib/adminData";
+import { STOPPED_LABEL, errorText, feedbackReport, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type FeedbackReport, type RenderHealth } from "@/lib/adminData";
 import { fetchEvents } from "@/lib/funnel";
 import { designInsights } from "@/lib/designInsights";
 import { SIGNED_OUT_KEEP_DAYS } from "@/lib/generations";
@@ -28,15 +28,18 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
   const exclude = admin?.id ? [admin.id as string] : [];
   const since = isoDaysAgo(days);
 
-  const [health, designs, signedOut, insights] = await Promise.all([
-    fetchEvents(since).then((ev) => renderHealth(ev, days, exclude)).catch((e: unknown) => ({ error: errorText(e, "Couldn't load render events") })),
+  const [events, designs, signedOut, insights] = await Promise.all([
+    fetchEvents(since).catch((e: unknown) => ({ error: errorText(e, "Couldn't load render events") })),
     fetchDesigns(view === "signed-in" ? 36 : 1),
     view === "signed-out" ? fetchSignedOutPreviews(48) : Promise.resolve(null),
     designInsights(exclude).catch((e: unknown): { error: string } => ({ error: errorText(e, "Couldn't load design choices") })),
   ]);
 
+  const health = "error" in events ? events : renderHealth(events, days, exclude);
+  const feedback = "error" in events ? null : feedbackReport(events, exclude);
+
   // emails for the failures table and the gallery labels
-  const ids = [...new Set([...("error" in health ? [] : health.failures.map((f) => f.userId)), ...designs.designs.map((d) => d.userId)].filter(Boolean))] as string[];
+  const ids = [...new Set([...("error" in health ? [] : health.failures.map((f) => f.userId)), ...designs.designs.map((d) => d.userId), ...(feedback ? [...feedback.items, ...feedback.stoppedItems].map((f) => f.userId) : [])].filter(Boolean))] as string[];
   const { data: profs } = ids.length ? await svc.from("profiles").select("id, email").in("id", ids) : { data: [] };
   const emailOf = new Map((profs ?? []).map((p) => [p.id as string, (p.email as string | null) ?? "—"]));
   const extra = `&view=${view}`;
@@ -70,6 +73,8 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
           </Panel>
         </>
       )}
+
+      {feedback && <Feedback f={feedback} days={days} emailOf={emailOf} />}
 
       <Panel
         title="Recent renders"
@@ -148,6 +153,52 @@ function Gallery({ items }: { items: { id: string; url: string | null; top: stri
           </div>
         </a>
       ))}
+    </div>
+  );
+}
+
+function Feedback({ f, days, emailOf }: { f: FeedbackReport; days: number; emailOf: Map<string, string> }) {
+  const who = (id: string | null) => (id ? emailOf.get(id) ?? id.slice(0, 8) : "Signed out");
+  const rated = f.up + f.down;
+  const stoppedTotal = f.stoppedItems.length;
+  return (
+    <div className="grid gap-x-6 xl:grid-cols-[1.4fr_1fr]">
+      <Panel title="Preview feedback" flush
+        note={rated ? `${pct(f.up, rated)} thumbs up · ${rated} ${rated === 1 ? "person" : "people"} in the last ${days} days` : `Asked once per person, after they've looked at their render`}>
+        {f.items.length === 0 ? <Empty>No feedback in the last {days} days yet.</Empty> : (
+          <Table minWidth={520} head={<><Th>When</Th><Th></Th><Th>Their note</Th><Th>Who</Th></>}>
+            {f.items.slice(0, 30).map((i, n) => (
+              <tr key={n}>
+                <Td className="whitespace-nowrap text-xs text-charcoal/55">{fmtDateTime(i.at)}</Td>
+                <Td>{i.vote === "up" ? <ThumbsUp size={15} className="text-emerald-600" /> : <ThumbsDown size={15} className="text-terracotta" />}</Td>
+                <Td className="max-w-[320px] text-xs">{i.note ? <span className="italic text-charcoal/80">&ldquo;{i.note}&rdquo;</span> : <span className="text-charcoal/35">No note</span>}{i.room && <span className="ml-1 capitalize text-charcoal/40">· {i.room}</span>}</Td>
+                <Td className="max-w-[180px] truncate font-mono text-xs">{who(i.userId)}</Td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+      <Panel title="What stopped them upgrading" flush note={`Asked when someone closes the upgrade pop-up after running out · ${stoppedTotal} answer${stoppedTotal === 1 ? "" : "s"}`}>
+        {stoppedTotal === 0 ? <Empty>No answers in the last {days} days yet.</Empty> : (
+          <>
+            <div className="flex flex-col gap-1.5 p-4">
+              {f.stopped.map((s) => (
+                <div key={s.choice} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-charcoal">{STOPPED_LABEL[s.choice] ?? s.choice}</span>
+                  <span className="tabular-nums text-charcoal/55">{s.people} · {pct(s.people, stoppedTotal)}</span>
+                </div>
+              ))}
+            </div>
+            {f.stoppedItems.some((s) => s.note) && (
+              <ul className="divide-y divide-sand-100 border-t border-sand-100">
+                {f.stoppedItems.filter((s) => s.note).slice(0, 10).map((s, n) => (
+                  <li key={n} className="px-4 py-2 text-xs"><span className="italic text-charcoal/80">&ldquo;{s.note}&rdquo;</span> <span className="text-charcoal/40">· {who(s.userId)} · {fmtDate(s.at)}</span></li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Panel>
     </div>
   );
 }

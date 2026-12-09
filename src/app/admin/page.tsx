@@ -10,7 +10,7 @@
 
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, ChevronRight, ImageIcon } from "lucide-react";
-import { adminRevenue, errorText, isoDaysAgo, loadCustomers, msAgo, periodFrom, renderHealth, requireAdmin } from "@/lib/adminData";
+import { adminRevenue, errorText, feedbackReport, isoDaysAgo, loadCustomers, msAgo, periodFrom, renderHealth, requireAdmin } from "@/lib/adminData";
 import { fetchEvents, STEP_LABEL, type FunnelStep } from "@/lib/funnel";
 import { journeyReport } from "@/lib/journeyReport";
 import { listLeads } from "@/lib/leadStore";
@@ -63,6 +63,11 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const usedFree = customers.filter((c) => c.status === "used_free").length;
   if (usedFree) attention.push({ tone: "warn", text: `${usedFree} ${usedFree === 1 ? "person has" : "people have"} used their free renders without paying`, href: "/admin/customers?show=used_free" });
   if (checkoutNoPay) attention.push({ tone: "warn", text: `${checkoutNoPay} started checkout but didn't pay (last ${days} days)`, href: `/admin/funnel?days=${days}` });
+  const feedback = "error" in events ? null : feedbackReport(events, exclude);
+  const unhappy = feedback?.items.filter((i) => i.vote === "down" && i.note).length ?? 0;
+  if (unhappy) attention.push({ tone: "warn", text: `${unhappy} thumbs-down with a note about their preview`, href: `/admin/renders?days=${days}` });
+  const tooPricey = feedback?.stoppedItems.filter((s) => s.choice === "too_expensive").length ?? 0;
+  if (tooPricey) attention.push({ tone: "info", text: `${tooPricey} said "too expensive" when they hit the paywall`, href: `/admin/renders?days=${days}` });
   const cancelling = customers.filter((c) => c.status === "cancelling").length;
   if (cancelling) attention.push({ tone: "info", text: `${cancelling} customer${cancelling === 1 ? " is" : "s are"} set to cancel`, href: "/admin/customers?show=paying" });
 

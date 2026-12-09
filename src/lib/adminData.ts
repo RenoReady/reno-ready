@@ -380,3 +380,54 @@ function landingLabel(page: string | null): string {
   if (page.startsWith("/s/")) return "/s/… (shared page)";
   return page.length > 48 ? `${page.slice(0, 47)}…` : page;
 }
+
+// ── Feedback (PreviewFeedback + StoppedWhy, from funnel_events) ──────
+
+export interface FeedbackItem { at: string; userId: string | null; room: string | null; vote: "up" | "down"; note: string | null }
+export interface StoppedItem { at: string; userId: string | null; room: string | null; paywall: string; choice: string; note: string | null }
+
+export interface FeedbackReport {
+  up: number;
+  down: number;
+  /** one per person, newest first */
+  items: FeedbackItem[];
+  /** "What stopped you upgrading?" answers per choice, and each answer */
+  stopped: { choice: string; people: number }[];
+  stoppedItems: StoppedItem[];
+}
+
+export const STOPPED_LABEL: Record<string, string> = {
+  too_expensive: "Too expensive", just_looking: "Just looking for now",
+  not_good_enough: "The preview wasn't good enough", other: "Something else",
+};
+
+export function feedbackReport(events: FunnelEvent[], excludeUserIds: string[]): FeedbackReport {
+  const skip = new Set(excludeUserIds);
+  const votes = new Map<string, FeedbackItem>();
+  const stops = new Map<string, StoppedItem>();
+  for (const e of events) {
+    if ((e.step !== "feedback" && e.step !== "stopped_why") || !e.detail || (e.user_id && skip.has(e.user_id))) continue;
+    const who = e.user_id ?? e.visitor_id;
+    if (e.step === "feedback") {
+      const m = e.detail.match(/^(up|down)(?:: (.*))?$/);
+      if (!m) continue;
+      const prev = votes.get(who);
+      votes.set(who, { at: e.created_at, userId: e.user_id ?? prev?.userId ?? null, room: e.room ?? prev?.room ?? null, vote: m[1] as "up" | "down", note: m[2] ?? prev?.note ?? null });
+    } else {
+      const m = e.detail.match(/^(\w+) · (\w+)(?:: (.*))?$/);
+      if (!m) continue;
+      stops.set(who, { at: e.created_at, userId: e.user_id, room: e.room, paywall: m[1], choice: m[2], note: m[3] ?? null });
+    }
+  }
+  const items = [...votes.values()].sort((a, b) => b.at.localeCompare(a.at));
+  const stoppedItems = [...stops.values()].sort((a, b) => b.at.localeCompare(a.at));
+  const counts = new Map<string, number>();
+  for (const s of stoppedItems) counts.set(s.choice, (counts.get(s.choice) ?? 0) + 1);
+  return {
+    up: items.filter((i) => i.vote === "up").length,
+    down: items.filter((i) => i.vote === "down").length,
+    items,
+    stopped: [...counts].map(([choice, people]) => ({ choice, people })).sort((a, b) => b.people - a.people),
+    stoppedItems,
+  };
+}

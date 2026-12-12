@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Step 1: "Not ready? Email me a link to finish later." For people who don't
+ * Step 1: "Not at home right now? Email me the link." For people who don't
  * have a photo handy right now: emails them a link back to Step 1 of this
  * room (/api/email-later) and keeps their email as a lead, which the line
  * under the form tells them about.
@@ -31,8 +31,8 @@ export default function FinishLater({ room }: { room: RoomType }) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className="flex items-center justify-center gap-1.5 self-center text-sm font-semibold text-charcoal/60 underline underline-offset-2 hover:text-terracotta">
-        <Mail size={14} /> Not ready? Email me a link to finish later
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sand-200 bg-white/70 px-4 py-3 text-sm font-bold text-charcoal/75 transition-colors hover:border-terracotta/50 hover:text-charcoal">
+        <Mail size={16} className="text-terracotta" /> Not at home right now? Email me the link
       </button>
     );
   }
@@ -65,7 +65,7 @@ export default function FinishLater({ room }: { room: RoomType }) {
 
   return (
     <form onSubmit={send} className="flex flex-col gap-2 rounded-2xl border-2 border-sand-200 bg-white/70 p-3">
-      <p className="text-sm font-semibold text-charcoal">We&apos;ll email you a link back to this step.</p>
+      <p className="text-sm font-semibold text-charcoal">We&apos;ll email you a link, so you can snap the photo when you&apos;re home.</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setSuggestion(null); }}

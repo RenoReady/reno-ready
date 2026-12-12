@@ -28,6 +28,7 @@ import {
 import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
 import StoppedWhy from "@/components/ui/StoppedWhy";
 import PreviewFeedback from "@/components/builder/PreviewFeedback";
+import EffortPicker, { EFFORT_KEY, type Effort } from "@/components/builder/EffortPicker";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
 import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeDraftModal";
@@ -1380,6 +1381,18 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     const st = useBuilderStore.getState();
     return st.roomPhotoUrl ? (st.generatedImageUrl ? "estimate" : "design") : "upload";
   });
+  // Step 2's "How much time do you want to spend?" (EffortPicker), kept for this tab
+  const [effort, setEffortState] = useState<Effort | null>(() => {
+    if (typeof window === "undefined") return null;
+    try { const v = sessionStorage.getItem(EFFORT_KEY); return v === "quick" || v === "guided" || v === "detailed" ? v : null; } catch { return null; }
+  });
+  const chooseEffort = useCallback((e: Effort) => {
+    setEffortState(e);
+    try { sessionStorage.setItem(EFFORT_KEY, e); } catch { /* private mode */ }
+    track("effort", { room: useBuilderStore.getState().roomType, detail: e });
+  }, []);
+  const showFinishes = effort === "guided" || effort === "detailed";
+  const showScope = effort === "detailed";
   const [photoBusy,  setPhotoBusy]  = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [viewportState,      setViewportState]     = useState<ViewportState>(
@@ -2301,22 +2314,32 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     </button>
                   </div>
                 )}
-                {!hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
+                <EffortPicker value={effort} onChange={chooseEffort} />
+                {effort && !hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
                   <p className="mb-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
                     <span className="font-bold">Ready to go</span> with {DESIGN_STYLES[DEFAULT_STYLE].name}.
                     Change anything you like, or hit <span className="font-bold">Generate</span> now.
                   </p>
                 )}
-                {roomType === "bathroom" && (
+                {effort && roomType === "bathroom" && (
                   <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle} />
                 )}
-                {roomType === "kitchen" && (
+                {effort && roomType === "kitchen" && (
                   <StyleLibrary looks={KITCHEN_STYLES} activeId={kitchenSelections.designStyle} onSelect={handleStyle} />
                 )}
-                {roomType === "bedroom" && (
+                {effort && roomType === "bedroom" && (
                   <StyleLibrary looks={BEDROOM_STYLES} activeId={bedroomSelections.designStyle} onSelect={handleStyle} />
                 )}
+                {effort === "quick" && (
+                  <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
+                    <p><span className="font-bold text-charcoal">That&apos;s all you need.</span> Tap <span className="font-bold">Generate</span> to see your {roomName.toLowerCase()} in this style.</p>
+                    <button type="button" onClick={() => chooseEffort("guided")} className="self-start text-sm font-semibold text-terracotta underline underline-offset-2">
+                      Want to choose your tiles and fittings too?
+                    </button>
+                  </div>
+                )}
 
+                {showScope && (<>
                 {/* Scope first: the big cost drivers (size, layout and plumbing, strip-out or refresh,
                     structural work) come straight after the style, before any finishes */}
                 <GroupHeading title="Scope & layout" hint="Set the big-ticket items first. They drive most of the cost and shape your builder brief." />
@@ -2646,6 +2669,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   </>)}
                 </div>
 
+                </>)}
+
+                {showFinishes && (<>
                 <GroupHeading title="Finishes" hint="Now pick the surfaces and fittings. Tap a card to choose its colour." />
                 {roomType === "bathroom" && (<>
                   {/* Floor tiles — style first, tone second */}
@@ -2788,8 +2814,10 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 {roomType === "bedroom" && (<>
                   <BedroomSidebar part="finishes" selections={bedroomSelections} onChange={setBedroomSelections} />
                 </>)}
+                </>)}
               </StepCard>
 
+              {showScope && (<>
               <Panel title="Your budget">
                 {roomType === "kitchen" && (
                   <KitchenSidebar part="budget" selections={kitchenSelections} onChange={setKitchenSelections} />
@@ -2826,6 +2854,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   : roomType === "bedroom" ? setBedroomSelections({ customNote: note })
                   : setCustomNote(note)}
               />
+              </>)}
 
               <div className="hidden lg:flex flex-col gap-2">{generateButton}{generateHint}</div>
             </div>

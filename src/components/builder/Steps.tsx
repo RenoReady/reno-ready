@@ -319,6 +319,9 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
 
       {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
 
+      {/* Not at home (most ad visitors are scrolling on the couch): send the link, come back later */}
+      <FinishLater room={room} />
+
       <PhoneHandoff room={room} onPhoto={onPhoneHandoff} />
 
       <div className="flex items-center gap-3">
@@ -341,8 +344,6 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         </span>
         <span className="text-lg font-bold text-terracotta" aria-hidden>→</span>
       </button>
-
-      <FinishLater room={room} />
 
       <Step1Faq />
 

@@ -46,9 +46,43 @@ function StaticReel({ page }: { page: RoomPage }) {
   );
 }
 
-export default function RoomLanding({ room }: { room: RoomType }) {
+/**
+ * Someone from a paid ad already knows the pitch: a short line, then the photo
+ * step on the first screen (the full hero pushed it below the fold on phones).
+ */
+function AdHero({ room }: { room: RoomType }) {
+  return (
+    <section className="px-4 pb-1 pt-5 sm:px-6 sm:pt-8">
+      <div className="mx-auto max-w-2xl text-center">
+        <h1 className="text-balance text-[1.7rem] font-bold leading-tight text-charcoal sm:text-4xl">
+          See your {room} renovated <span className="text-terracotta">in 30 seconds</span>
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
+          Snap a photo, pick a style, and see your own room done, with a cost estimate.
+        </p>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">
+          <CheckCircle2 size={13} className="flex-shrink-0 text-terracotta" />
+          First preview free · no sign-up · no credit card
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export default function RoomLanding({ room, fromAd = false }: { room: RoomType; fromAd?: boolean }) {
   const page   = ROOM_PAGES[room];
   const others = Object.values(ROOM_PAGES).filter((p) => p.room !== room);
+
+  if (fromAd) {
+    return (
+      <div className="bg-sand">
+        <AdHero room={room} />
+        <section id="configurator" className="scroll-mt-24">
+          <RoomConfigurator room={room} embedded />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-sand">

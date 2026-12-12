@@ -20,13 +20,13 @@ export const FUNNEL_STEPS = [
   "visit", "room", "photo", "style", "generate", "signin_shown", "signed_in",
   "preview", "edit", "paywall", "checkout", "paid", "brief",
 ] as const;
-export const OTHER_STEPS = ["preview_failed", "postcode", "blocked", "left", "example", "a2hs", "feedback", "stopped_why"] as const;
+export const OTHER_STEPS = ["preview_failed", "postcode", "blocked", "left", "example", "a2hs", "feedback", "stopped_why", "effort"] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number] | (typeof OTHER_STEPS)[number];
 
 /** Steps the browser may report through /api/track (the rest are server-side only) */
 export const CLIENT_STEPS: ReadonlySet<FunnelStep> = new Set<FunnelStep>([
   "visit", "room", "photo", "style", "generate", "signin_shown", "paywall", "checkout", "postcode",
-  "left", "example", "a2hs", "feedback", "stopped_why",
+  "left", "example", "a2hs", "feedback", "stopped_why", "effort",
 ]);
 
 export const STEP_LABEL: Record<FunnelStep, string> = {
@@ -36,7 +36,7 @@ export const STEP_LABEL: Record<FunnelStep, string> = {
   checkout: "Started checkout", paid: "Paid", brief: "Sent a builder brief",
   preview_failed: "Preview failed", postcode: "Gave a postcode",
   blocked: "Stopped by a limit", left: "Left the design tool", example: "Saw the sample's example",
-  a2hs: "Home-screen guide", feedback: "Rated their preview", stopped_why: "Said why they didn't upgrade",
+  a2hs: "Home-screen guide", feedback: "Rated their preview", stopped_why: "Said why they didn't upgrade", effort: "Chose how long to spend",
 };
 
 const ROOMS = new Set(["bathroom", "kitchen", "bedroom"]);

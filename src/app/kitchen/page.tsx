@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   twitter:     { card: "summary_large_image", title: `${page.metaTitle} | Reno Ready`, description: page.metaDescription, images: [SHARE_IMAGE.url] },
 };
 
-export default function KitchenPage() {
-  return <RoomLanding room="kitchen" />;
+// Visitors from a paid ad (utm_medium=paid) land straight on the photo step
+export default async function KitchenPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  return <RoomLanding room="kitchen" fromAd={sp.utm_medium === "paid" || sp.start === "1"} />;
 }

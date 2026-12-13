@@ -35,6 +35,9 @@ The list: `brisbane-gold-coast-builders.csv` (A = core, B = secondary).
 
 ## Batches
 - `batch-1.md`: the first 5 (style approved, waiting on email addresses).
+- Batch 7 (13 Dec): The Kitchen Shop, Millennium, Verto, Peter Poulsen, rewritten in v4 with a project-page line, scheduled for Mon 14 Dec.
+- Batch 8 (13 Dec): Brisbane Bathroom Builders, Redlands Renovations, DHS Builders, HEW Projects, Gold Class Renovations (new, emails from search results; websites aren't reachable from the cloud session).
+- v4 now includes: "Each job also gets its own project page, so the design, estimate, questions and sign-off sit in one link instead of a string of texts."
 
 ## Template v2 (from batch 5): image in the email
 No replies after ~17 businesses and 15 follow-ups with v1, so v2 shows the result inside the email.

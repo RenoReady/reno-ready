@@ -82,6 +82,38 @@ export function styleCostItem(id: string | null | undefined): { label: string; a
 }
 
 /** Prompt section describing the overall look. It guides, never overrides, the client's choices. */
+/**
+ * Bathroom finishes a style fills in when the client hasn't chosen them (Quick look
+ * picks only a style). Without these, unchosen tapware and vanity were told to stay
+ * exactly as they are, and every style came out as the same white-tile refresh.
+ */
+export const STYLE_BATHROOM_FINISHES: Record<DesignStyleId, { floor: string; walls: string; tapware: string; vanity: string }> = {
+  "modern-contemporary": {
+    floor: "large-format matte charcoal slate-look porcelain tiles",
+    walls: "large-format smoked grey concrete-look porcelain tiles",
+    tapware: "matte black",
+    vanity: "a sleek floating vanity in dark timber or matte charcoal with a slim stone top and a large frameless mirror",
+  },
+  "warm-minimalist": {
+    floor: "warm beige travertine-look porcelain tiles",
+    walls: "white vertical finger / fluted-look tiles with soft warm-white paint above",
+    tapware: "brushed nickel",
+    vanity: "a light natural-timber floating vanity with a simple round mirror",
+  },
+  "coastal-hamptons": {
+    floor: "honed limestone-look tiles in soft sand tones",
+    walls: "white gloss handmade-look zellige-style tiles",
+    tapware: "polished chrome",
+    vanity: "a white shaker-style vanity with a timber or pale stone top and a classic framed mirror",
+  },
+  "luxurious-traditional": {
+    floor: "black-and-white marble checkerboard tiles",
+    walls: "white Carrara marble-look tiles",
+    tapware: "brushed gold",
+    vanity: "a panelled vanity with a marble top, brass handles and an ornate framed mirror",
+  },
+};
+
 export function styleSection(id: string | null | undefined, room: RoomType, hasPhoto: boolean): string {
   if (!isDesignStyle(id)) return "";
   const s = DESIGN_STYLES[id];

@@ -22,7 +22,7 @@ import {
   paintPrompt,
   paintToneFor,
 } from "./types";
-import { styleSection } from "./designStyles";
+import { isDesignStyle, styleSection, STYLE_BATHROOM_FINISHES } from "./designStyles";
 import {
   type ProjectBrief,
   SCOPE_PROMPT_SUFFIX,
@@ -104,8 +104,10 @@ function buildRoomPrompt(req: PromptInput): string {
   // ── Bathroom (default) ─────────────────────────────────────────
   const { selections } = req;
 
-  const floorName  = selections.floorTile?.name  ?? "neutral stone tile";
-  const wallName   = selections.wallTile?.name   ?? "white subway tile";
+  // A chosen style fills in any finish the client hasn't picked (see STYLE_BATHROOM_FINISHES)
+  const styleFin   = isDesignStyle(selections.designStyle) ? STYLE_BATHROOM_FINISHES[selections.designStyle] : null;
+  const floorName  = selections.floorTile?.name  ?? styleFin?.floor ?? "neutral stone tile";
+  const wallName   = selections.wallTile?.name   ?? styleFin?.walls ?? "white subway tile";
   const tapwareFmt =
     selections.tapware === "white"        ? "plain matte white" :
     selections.tapware === "matte-black"  ? "matte black" :
@@ -190,8 +192,12 @@ function buildRoomPrompt(req: PromptInput): string {
       : keepWallsPaint ? `Wall surface: KEEP the existing wall tiles exactly as they appear in the reference photo (same tiles, layout and colour). Repaint every painted, untiled wall area in ${freshPaint} with a crisp low-sheen finish.`
       : `Wall surface: Re-texture the existing wall surfaces with ${wallDesc}.`,
     ...(paintDesc ? [`Painted wall areas: any wall area that is not tiled (for example above the tile line) gets ${paintDesc}.`] : []),
-    !selections.tapware ? keepLine("Tapware finish", "tapware") : `Tapware finish: Replace visible tapware with ${tapwareFmt} finish fittings.`,
-    !selections.vanity  ? keepLine("Vanity style", "vanity")    : `Vanity style: ${selections.vanity === "floating" ? "Replace with a floating / wall-mounted vanity with concealed plumbing." : "Replace with a freestanding / floor-mounted vanity."}`,
+    !selections.tapware
+      ? (styleFin ? `Tapware finish: Replace visible tapware with ${styleFin.tapware} fittings that suit the style.` : keepLine("Tapware finish", "tapware"))
+      : `Tapware finish: Replace visible tapware with ${tapwareFmt} finish fittings.`,
+    !selections.vanity
+      ? (styleFin ? `Vanity style: Replace the vanity with ${styleFin.vanity}, in the same position and footprint as the existing one.` : keepLine("Vanity style", "vanity"))
+      : `Vanity style: ${selections.vanity === "floating" ? "Replace with a floating / wall-mounted vanity with concealed plumbing." : "Replace with a freestanding / floor-mounted vanity."}`,
     "",
     "Remove all personal clutter, towels, and toiletries. The result should look like a",
     "professional architectural photography shot — clean, staged, Australian styling.",

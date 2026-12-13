@@ -53,7 +53,7 @@ import { type ZoneId } from "@/components/ui/ZoneSwapOverlay";
 import BrushMask, { BRUSH_SIZES, type BrushMaskHandle, type BrushSize } from "@/components/builder/BrushMask";
 import RoomRouter from "@/components/ui/RoomRouter";
 import { track } from "@/lib/track";
-import { StepCard, StepTracker, Panel, PhotoStart, sampleBefore, sampleResult, type SampleId, type Stage } from "@/components/builder/Steps";
+import { StepCard, StepTracker, Panel, PhotoStart, sampleBefore, sampleResult, SAMPLE_TAPWARE, type SampleId, type SampleTap, type Stage } from "@/components/builder/Steps";
 import KeepExistingToggle from "@/components/ui/KeepExistingToggle";
 import DesignNote from "@/components/builder/DesignNote";
 import { isKept } from "@/lib/keepExisting";
@@ -1425,6 +1425,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [exampleShown,       setExampleShown]       = useState(false);
   // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
+  const [sampleTap,          setSampleTap]          = useState<SampleTap>("silver");
+  // the last sample result shown, so trying the same choices again shows the other variation
+  const lastSampleRef = useRef<string | null>(null);
   // Signed out, the sample room shows a ready-made example (so the one free preview is kept
   // for their own photo). Signed in, the sample is designed for real like any photo.
   const sampleIsExample = usingSample && !userStatus.loading && !userStatus.userId;
@@ -1716,8 +1719,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     if (showExample) {
       const st = useBuilderStore.getState();
       const style = st.roomType === "kitchen" ? st.kitchenSelections.designStyle : st.roomType === "bedroom" ? st.bedroomSelections.designStyle : st.designStyle;
-      track("example", { room: st.roomType, ...(sampleId && { detail: `${sampleId}: ${style ?? "default"}` }) });
-      const url = sampleResult(st.roomType, sampleId, style);
+      const combo = `${sampleId}-${style}-${sampleTap}`;
+      const last = lastSampleRef.current;
+      const variant: "a" | "b" = last?.startsWith(combo) ? (last.endsWith("-a") ? "b" : "a") : Math.random() < 0.5 ? "a" : "b";
+      lastSampleRef.current = `${combo}-${variant}`;
+      track("example", { room: st.roomType, ...(sampleId && { detail: `${sampleId}: ${style ?? "default"}, ${sampleTap}` }) });
+      const url = sampleResult(st.roomType, sampleId, style, sampleTap, variant);
       setGeneratedImageUrl(url);
       setGenerateDescription(null);
       setGenerateError(null);
@@ -1891,7 +1898,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     } finally {
       setIsGenerating(false);
     }
-  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleId]);
+  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleId, sampleTap]);
 
   const handleGenerate = useCallback(async () => {
     // Every design starts from a photo (theirs or a sample)
@@ -2338,6 +2345,21 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 )}
                 {shownEffort && roomType === "bedroom" && (
                   <StyleLibrary looks={BEDROOM_STYLES} activeId={bedroomSelections.designStyle} onSelect={handleStyle} />
+                )}
+                {sampleIsExample && sampleId && (
+                  <div className="mt-5 flex flex-col gap-2.5">
+                    <p className="text-sm font-bold text-charcoal">Tapware colour</p>
+                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tapware colour">
+                      {SAMPLE_TAPWARE.map((t) => (
+                        <button key={t.id} type="button" role="radio" aria-checked={sampleTap === t.id} onClick={() => setSampleTap(t.id)}
+                          className={cn("flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-colors",
+                            sampleTap === t.id ? "border-terracotta bg-terracotta/5 text-terracotta" : "border-sand-200 bg-white/70 text-charcoal/70 hover:border-terracotta/40")}>
+                          <span className="h-5 w-5 rounded-full ring-2 ring-white shadow-warm-sm" style={{ background: t.swatch }} />
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 {shownEffort === "quick" && !sampleIsExample && (
                   <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
@@ -2952,7 +2974,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 brushRef={brushRef}
                 brushSize={brushSize}
                 onMaskChange={setMaskStrokes}
-                watermark={proLocked}
+                watermark={proLocked && !(exampleShown && sampleId)}
                 onUpgrade={() => setPaywall("watermark")}
                 canExport4k={hasProTier(userStatus)}
                 on4kLocked={() => setPaywall("4k")}
@@ -3190,6 +3212,16 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
             <div className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pb-2 [&>*]:shrink-0">
             {!hasPreview ? (
               <EstimateLocked dark />
+            ) : exampleShown && sampleId ? (
+              <div className="flex flex-col gap-3 rounded-2xl bg-charcoal p-6 text-white">
+                <p className="text-xs font-bold uppercase tracking-widest text-white/50">Cost estimate</p>
+                <p className="text-lg font-bold leading-snug">Want to know what this would cost?</p>
+                <p className="text-sm text-white/60">Do your own bathroom: you get a preview of your actual room plus an itemised estimate you can take to builders. Your first one is free.</p>
+                <button type="button" onClick={tryOwnPhoto}
+                  className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-terracotta px-5 py-3 text-sm font-bold text-white hover:bg-terracotta-600">
+                  <Camera size={16} /> Now see YOUR bathroom
+                </button>
+              </div>
             ) : roomType === "kitchen" ? (
               <div className="rounded-2xl bg-charcoal p-6 flex flex-col gap-4">
                 <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Kitchen Cost Estimate</p>
@@ -3274,7 +3306,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               <CostSummary onOpenBrief={() => setShowBriefModal(true)} />
             )}
 
-              {viewportState === "ready" && !isGenerating && (
+              {viewportState === "ready" && !isGenerating && !(exampleShown && sampleId) && (
                 <button
                   ref={builderCtaRef}
                   key={ctaPulse}

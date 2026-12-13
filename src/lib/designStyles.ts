@@ -86,31 +86,34 @@ export function styleCostItem(id: string | null | undefined): { label: string; a
  * Bathroom finishes a style fills in when the client hasn't chosen them (Quick look
  * picks only a style). Without these, unchosen tapware and vanity were told to stay
  * exactly as they are, and every style came out as the same white-tile refresh.
+ * Every style is the premium version of its look (Braiden, 13 Dec 2026): a floating
+ * vanity, and LED lighting for every style but Coastal. A walk-in shower conversion
+ * is shown only when the client picks it, so the estimate matches the picture.
  */
 export const STYLE_BATHROOM_FINISHES: Record<DesignStyleId, { floor: string; walls: string; tapware: string; vanity: string }> = {
   "modern-contemporary": {
     floor: "large-format matte charcoal slate-look porcelain tiles",
     walls: "large-format smoked grey concrete-look porcelain tiles",
     tapware: "matte black",
-    vanity: "a sleek floating vanity in dark timber or matte charcoal with a slim stone top and a large frameless mirror",
+    vanity: "a sleek floating vanity in dark walnut or matte charcoal with a slim stone top, a backlit LED mirror and warm LED strip lighting under the vanity",
   },
   "warm-minimalist": {
     floor: "warm beige travertine-look porcelain tiles",
     walls: "white vertical finger / fluted-look tiles with soft warm-white paint above",
     tapware: "brushed nickel",
-    vanity: "a light natural-timber floating vanity with a simple round mirror",
+    vanity: "a light natural-oak floating vanity with a pale stone top, a round backlit LED mirror and soft LED strip lighting under the vanity",
   },
   "coastal-hamptons": {
     floor: "honed limestone-look tiles in soft sand tones",
     walls: "white gloss handmade-look zellige-style tiles",
     tapware: "polished chrome",
-    vanity: "a white shaker-style vanity with a timber or pale stone top and a classic framed mirror",
+    vanity: "a white floating vanity with shaker-style doors and a light timber top, with an arched timber-framed mirror (no LED lighting)",
   },
   "luxurious-traditional": {
-    floor: "black-and-white marble checkerboard tiles",
-    walls: "white Carrara marble-look tiles",
+    floor: "large-format Calacatta marble-look porcelain tiles",
+    walls: "large-format Calacatta marble-look porcelain slabs with soft grey veining",
     tapware: "brushed gold",
-    vanity: "a panelled vanity with a marble top, brass handles and an ornate framed mirror",
+    vanity: "a floating vanity with a fluted dark-timber front and a marble top, a round backlit LED mirror and warm LED strip lighting under the vanity",
   },
 };
 

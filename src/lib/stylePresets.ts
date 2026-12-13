@@ -35,7 +35,7 @@ export const BATHROOM_STYLES: StyleLook[] = [
   look("modern-contemporary",   "Clean lines, large surfaces, black accents.",        tile("smoked-concrete"), tile("matte-slate-lg"), METAL.black),
   look("warm-minimalist",       "Warm whites, soft stone, calm and pared back.",      tile("fluted-white"),    tile("travertine"),     METAL.white),
   look("coastal-hamptons",      "Crisp whites, sand tones, classic details.",          tile("zellige-white"),   tile("honed-limestone"), METAL.chrome),
-  look("luxurious-traditional", "Marble, mouldings and warm brass.",                   tile("marble-blanc"),    tile("checkerboard"),   METAL.gold),
+  look("luxurious-traditional", "Marble, LED lighting and warm brass.",                tile("marble-blanc"),    tile("bench--white-calacatta"), METAL.gold),
 ];
 
 export const KITCHEN_STYLES: StyleLook[] = [

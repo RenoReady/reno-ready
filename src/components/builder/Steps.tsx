@@ -182,15 +182,28 @@ export type SampleId = (typeof BATHROOM_SAMPLES)[number]["id"];
 
 const SAMPLE_STYLES = ["modern-contemporary", "warm-minimalist", "coastal-hamptons", "luxurious-traditional"];
 
+/** Tapware colours the sample results come in */
+export const SAMPLE_TAPWARE = [
+  { id: "silver", label: "Silver", swatch: "linear-gradient(135deg, #f1f1f1, #a9a9a9)" },
+  { id: "black", label: "Black", swatch: "linear-gradient(135deg, #3a3a3a, #111)" },
+  { id: "gold", label: "Gold", swatch: "linear-gradient(135deg, #e8c97e, #b8962c)" },
+] as const;
+export type SampleTap = (typeof SAMPLE_TAPWARE)[number]["id"];
+
 /** The sample "before" photo: one of the five bathrooms, or the room's single sample */
 export function sampleBefore(room: RoomType, id: SampleId | null): string {
   return room === "bathroom" && id ? `/samples/bathroom/${id}-before.jpg` : SAMPLE_ROOMS[room];
 }
 
-/** The ready-made result for a sample in the chosen style (Warm Minimalist if none) */
-export function sampleResult(room: RoomType, id: SampleId | null, style: string | null | undefined): string {
+/**
+ * The ready-made result for a sample bathroom: every style comes in each tapware
+ * colour, in two variations ("a" and "b"), so people rarely see the same image.
+ * Every one has a frameless walk-in shower and a floating vanity; Modern, Warm
+ * Minimalist and Luxe have LED lighting in at least one variation.
+ */
+export function sampleResult(room: RoomType, id: SampleId | null, style: string | null | undefined, tap: SampleTap, variant: "a" | "b"): string {
   if (room !== "bathroom" || !id) return SAMPLE_RESULTS[room];
-  return `/samples/bathroom/${id}-${style && SAMPLE_STYLES.includes(style) ? style : "warm-minimalist"}.jpg`;
+  return `/samples/bathroom/${id}-${style && SAMPLE_STYLES.includes(style) ? style : "warm-minimalist"}-${tap}-${variant}.jpg`;
 }
 
 /** A ready-made result for each sample room: shown instantly, no AI call, no free preview used */

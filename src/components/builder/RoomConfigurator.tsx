@@ -53,7 +53,7 @@ import { type ZoneId } from "@/components/ui/ZoneSwapOverlay";
 import BrushMask, { BRUSH_SIZES, type BrushMaskHandle, type BrushSize } from "@/components/builder/BrushMask";
 import RoomRouter from "@/components/ui/RoomRouter";
 import { track } from "@/lib/track";
-import { StepCard, StepTracker, Panel, PhotoStart, SAMPLE_ROOMS, SAMPLE_RESULTS, type Stage } from "@/components/builder/Steps";
+import { StepCard, StepTracker, Panel, PhotoStart, sampleBefore, sampleResult, type SampleId, type Stage } from "@/components/builder/Steps";
 import KeepExistingToggle from "@/components/ui/KeepExistingToggle";
 import DesignNote from "@/components/builder/DesignNote";
 import { isKept } from "@/lib/keepExisting";
@@ -1391,8 +1391,6 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     try { sessionStorage.setItem(EFFORT_KEY, e); } catch { /* private mode */ }
     track("effort", { room: useBuilderStore.getState().roomType, detail: e });
   }, []);
-  const showFinishes = effort === "guided" || effort === "detailed";
-  const showScope = effort === "detailed";
   const [photoBusy,  setPhotoBusy]  = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [viewportState,      setViewportState]     = useState<ViewportState>(
@@ -1425,9 +1423,15 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // The sample room: Generate shows its ready-made result (no AI call, free preview kept)
   const [usingSample,        setUsingSample]        = useState(false);
   const [exampleShown,       setExampleShown]       = useState(false);
+  // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
+  const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
   // Signed out, the sample room shows a ready-made example (so the one free preview is kept
   // for their own photo). Signed in, the sample is designed for real like any photo.
   const sampleIsExample = usingSample && !userStatus.loading && !userStatus.userId;
+  // A signed-out sample shows a ready-made result for the style alone, so it's always a Quick look
+  const shownEffort: Effort | null = sampleIsExample ? "quick" : effort;
+  const showFinishes = shownEffort === "guided" || shownEffort === "detailed";
+  const showScope = shownEffort === "detailed";
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
   const askToSave = useCallback(async () => {
     markResumePreviewAfterAuth();
@@ -1662,11 +1666,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     reader.readAsDataURL(file);
   }, [setRoomPhotoUrl, goTo]);
 
-  const handleSample = useCallback(async () => {
+  const handleSample = useCallback(async (id?: SampleId) => {
     setPhotoError(null);
     setPhotoBusy(true);
+    setSampleId(id ?? null);
     try {
-      const res = await fetch(SAMPLE_ROOMS[roomType]);
+      const res = await fetch(sampleBefore(roomType, id ?? null));
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       handleFile(new File([blob], `sample-${roomType}.jpg`, { type: blob.type || "image/jpeg" }));
@@ -1709,8 +1714,10 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     track("generate", { room: useBuilderStore.getState().roomType, ...(showExample && { detail: "sample example" }) });
     // Signed out, the sample room shows its ready-made result: instant, free, and their free preview is kept for their own photo
     if (showExample) {
-      track("example", { room: useBuilderStore.getState().roomType });
-      const url = SAMPLE_RESULTS[useBuilderStore.getState().roomType];
+      const st = useBuilderStore.getState();
+      const style = st.roomType === "kitchen" ? st.kitchenSelections.designStyle : st.roomType === "bedroom" ? st.bedroomSelections.designStyle : st.designStyle;
+      track("example", { room: st.roomType, ...(sampleId && { detail: `${sampleId}: ${style ?? "default"}` }) });
+      const url = sampleResult(st.roomType, sampleId, style);
       setGeneratedImageUrl(url);
       setGenerateDescription(null);
       setGenerateError(null);
@@ -1884,7 +1891,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     } finally {
       setIsGenerating(false);
     }
-  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample]);
+  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleId]);
 
   const handleGenerate = useCallback(async () => {
     // Every design starts from a photo (theirs or a sample)
@@ -2306,7 +2313,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm text-charcoal/70">
                       <span className="font-semibold text-charcoal">You&apos;re using our sample {roomName.toLowerCase()}.</span>{" "}
-                      Generate shows a ready-made example and doesn&apos;t apply your choices. Use your own photo to design with them.
+                      {sampleId
+                        ? <>Pick a style below and tap <span className="font-semibold">Generate</span> to see it renovated instantly. To choose your own tiles and fittings, use your own photo.</>
+                        : <>Generate shows a ready-made example and doesn&apos;t apply your choices. Use your own photo to design with them.</>}
                     </p>
                     <button type="button" onClick={tryOwnPhoto}
                       className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-white shadow-warm-sm transition-all duration-200 hover:bg-terracotta-600">
@@ -2314,23 +2323,23 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     </button>
                   </div>
                 )}
-                <EffortPicker value={effort} onChange={chooseEffort} />
-                {effort && !hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
+                {!sampleIsExample && <EffortPicker value={effort} onChange={chooseEffort} />}
+                {shownEffort && !hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
                   <p className="mb-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
                     <span className="font-bold">Ready to go</span> with {DESIGN_STYLES[DEFAULT_STYLE].name}.
                     Change anything you like, or hit <span className="font-bold">Generate</span> now.
                   </p>
                 )}
-                {effort && roomType === "bathroom" && (
+                {shownEffort && roomType === "bathroom" && (
                   <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle} />
                 )}
-                {effort && roomType === "kitchen" && (
+                {shownEffort && roomType === "kitchen" && (
                   <StyleLibrary looks={KITCHEN_STYLES} activeId={kitchenSelections.designStyle} onSelect={handleStyle} />
                 )}
-                {effort && roomType === "bedroom" && (
+                {shownEffort && roomType === "bedroom" && (
                   <StyleLibrary looks={BEDROOM_STYLES} activeId={bedroomSelections.designStyle} onSelect={handleStyle} />
                 )}
-                {effort === "quick" && (
+                {shownEffort === "quick" && !sampleIsExample && (
                   <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
                     <p><span className="font-bold text-charcoal">That&apos;s all you need.</span> Tap <span className="font-bold">Generate</span> to see your {roomName.toLowerCase()} in this style.</p>
                     <button type="button" onClick={() => chooseEffort("guided")} className="self-start text-sm font-semibold text-terracotta underline underline-offset-2">
@@ -2890,6 +2899,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   >
                     <Camera size={16} /> Use my own photo
                   </button>
+                  {sampleId && (
+                    <button type="button" onClick={() => goTo("design")}
+                      className="flex flex-shrink-0 items-center justify-center rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-charcoal/75 hover:border-terracotta/40">
+                      Try another style
+                    </button>
+                  )}
                 </div>
               )}
               {/* Made while signed out: invite them to keep it */}

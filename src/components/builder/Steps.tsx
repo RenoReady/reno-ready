@@ -166,6 +166,33 @@ export const SAMPLE_ROOMS: Record<RoomType, string> = {
   bedroom:  "/samples/bedroom.jpg",
 };
 
+/**
+ * Bathroom: five sample rooms, from small and cluttered to already done up, so
+ * people can pick the one most like theirs. Each has a ready-made result per style
+ * in /public/samples/bathroom (AI-made with the site's own prompt, 13 Dec 2026).
+ */
+export const BATHROOM_SAMPLES = [
+  { id: "s1", label: "Small & cluttered" },
+  { id: "s2", label: "Tired 90s ensuite" },
+  { id: "s3", label: "Old family bathroom" },
+  { id: "s4", label: "Plain builder-grade" },
+  { id: "s5", label: "Already done up" },
+] as const;
+export type SampleId = (typeof BATHROOM_SAMPLES)[number]["id"];
+
+const SAMPLE_STYLES = ["modern-contemporary", "warm-minimalist", "coastal-hamptons", "luxurious-traditional"];
+
+/** The sample "before" photo: one of the five bathrooms, or the room's single sample */
+export function sampleBefore(room: RoomType, id: SampleId | null): string {
+  return room === "bathroom" && id ? `/samples/bathroom/${id}-before.jpg` : SAMPLE_ROOMS[room];
+}
+
+/** The ready-made result for a sample in the chosen style (Warm Minimalist if none) */
+export function sampleResult(room: RoomType, id: SampleId | null, style: string | null | undefined): string {
+  if (room !== "bathroom" || !id) return SAMPLE_RESULTS[room];
+  return `/samples/bathroom/${id}-${style && SAMPLE_STYLES.includes(style) ? style : "warm-minimalist"}.jpg`;
+}
+
 /** A ready-made result for each sample room: shown instantly, no AI call, no free preview used */
 export const SAMPLE_RESULTS: Record<RoomType, string> = {
   bathroom: "/samples/bathroom-after.jpg",
@@ -273,7 +300,8 @@ function PhoneHandoff({ room, onPhoto }: { room: RoomType; onPhoto?: (photo: str
 export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onPhoneHandoff, busy, error }: {
   room:     RoomType;
   onFile:   (file: File) => void;
-  onSample: () => void;
+  /** Bathroom passes which of the five samples they picked */
+  onSample: (id?: SampleId) => void;
   /** Signed out, the sample shows a ready-made example; signed in, it's designed for real */
   sampleIsExample?: boolean;
   /** A photo sent from their phone via the QR code (a JPEG data URL) */
@@ -330,9 +358,29 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         <span className="h-px flex-1 bg-sand-200" />
       </div>
 
-      <button
+{room === "bathroom" ? (
+        <div className="flex flex-col gap-2.5">
+          <p className="text-center text-sm font-semibold text-charcoal">
+            Pick the bathroom most like yours
+            <span className="block text-xs font-normal text-charcoal/50">
+              {sampleIsExample ? "See it renovated instantly. It won\u2019t use your free preview." : "Try your choices on our photo."}
+            </span>
+          </p>
+          <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
+            {BATHROOM_SAMPLES.map((smp) => (
+              <button key={smp.id} type="button" onClick={() => onSample(smp.id)} disabled={busy}
+                className="group w-[29%] min-w-[96px] flex-shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-sand-200 bg-white/70 text-left transition-all hover:border-terracotta/60 disabled:opacity-60 sm:w-[19%]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sampleBefore("bathroom", smp.id)} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform group-hover:scale-105" />
+                <span className="block px-2 py-1.5 text-[11px] font-bold leading-tight text-charcoal">{smp.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+            <button
         type="button"
-        onClick={onSample}
+        onClick={() => onSample()}
         disabled={busy}
         className="flex items-center gap-4 rounded-2xl border-2 border-sand-200 bg-white/70 p-3 pr-5 text-left transition-all hover:border-terracotta/50 hover:bg-white disabled:opacity-60"
       >
@@ -344,6 +392,7 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         </span>
         <span className="text-lg font-bold text-terracotta" aria-hidden>→</span>
       </button>
+      )}
 
       <Step1Faq />
 

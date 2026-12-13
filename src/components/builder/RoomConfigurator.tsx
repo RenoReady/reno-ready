@@ -86,6 +86,8 @@ const TAP_FROM_SAMPLE: Record<SampleTap, TapwareFinish> = { silver: "chrome", bl
 const TAP_NAME: Record<SampleTap, string> = { silver: "silver", black: "black", gold: "gold" };
 /** "Love it: save it" carried through the Google sign-in (same tab) */
 const SAMPLE_NEXT_KEY = "rr_sample_next";
+/** The sample's style and tapware, carried from the dashboard back into the tool */
+const CARRY_KEY = "rr_sample_carry";
 interface SampleNextSaved { path: string; sampleId: SampleId; style: DesignStyleId | null; tap: SampleTap }
 /** What brought them to Step 1 from a sample, shown above the photo upload */
 interface SampleEntry { kind: "saved" | "save_failed" | "cost" | "upload"; sampleId: SampleId | null; style: DesignStyleId | null; tap: SampleTap }
@@ -1289,14 +1291,6 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       const clean = new URL(window.location.href);
       clean.searchParams.delete("authed");
       window.history.replaceState({}, "", clean.toString());
-    } else if (params.get("authed") === "1" && peekSampleNext()) {
-      // back from signing in to save a sample design: save it, then on to their own bathroom
-      markAuthed();
-      const clean = new URL(window.location.href);
-      clean.searchParams.delete("authed");
-      window.history.replaceState({}, "", clean.toString());
-      const sn = takeSampleNext()!;
-      void finishSampleSave(sn);
     } else if (params.get("authed") === "1") {
       markAuthed();
       const clean = new URL(window.location.href);
@@ -1454,6 +1448,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [samplePath,         setSamplePath]         = useState<string | null>(null);
   const [entry,              setEntry]              = useState<SampleEntry | null>(null);
   const [authForSampleSave,  setAuthForSampleSave]  = useState(false);
+  // "save" sign-ins (Love it, Save my design, Happy with the look) land on the dashboard
+  const [authToDashboard,    setAuthToDashboard]    = useState(false);
   // the short pause before a sample result appears (it reads as a result being put together, not a flash)
   const [exampleLoading,     setExampleLoading]     = useState(false);
   // the last sample result shown, so trying the same choices again shows the other variation
@@ -1466,9 +1462,10 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const showFinishes = shownEffort === "guided" || shownEffort === "detailed";
   const showScope = shownEffort === "detailed";
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
-  const askToSave = useCallback(async () => {
-    markResumePreviewAfterAuth();
+  const askToSave = useCallback(async (toDashboard = false) => {
+    if (!toDashboard) markResumePreviewAfterAuth();
     await saveDraftLocallyNow();
+    setAuthToDashboard(toDashboard);
     setAuthForSave(true);
     setShowAuthModal(true);
   }, []);
@@ -1495,9 +1492,11 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const builderCtaRef = useRef<HTMLButtonElement>(null);
   const [ctaPulse, setCtaPulse] = useState(0);
   const happyWithLook = useCallback(() => {
+    // signed out: save it to an account first (then their dashboard); signed in: on to the builder step
+    if (!isAuthed()) { void askToSave(true); return; }
     builderCtaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     setCtaPulse((n) => n + 1);   // a new key restarts the animation on every click
-  }, []);
+  }, [askToSave]);
   const [showGetTheLook,     setShowGetTheLook]     = useState(false);
 
   // ── Generation history — lets the user step back/forward through renders ──
@@ -1555,20 +1554,6 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     setTapware(TAP_FROM_SAMPLE[tap]);
   }, [setDesignStyle, setTapware]);
 
-  /** After signing in from "Love it: save it": save the sample to their account, then Step 1 */
-  const finishSampleSave = useCallback(async (sn: SampleNextSaved) => {
-    carrySamplePicks(sn.style, sn.tap);
-    setEffortState("detailed");
-    try { sessionStorage.setItem(EFFORT_KEY, "detailed"); } catch { /* private mode */ }
-    setEntry({ kind: "saved", sampleId: sn.sampleId, style: sn.style, tap: sn.tap });
-    try {
-      const res = await fetch("/api/save-sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: sn.path }) });
-      if (!res.ok) throw new Error(String(res.status));
-    } catch {
-      setEntry({ kind: "save_failed", sampleId: sn.sampleId, style: sn.style, tap: sn.tap });
-    }
-  }, [carrySamplePicks]);
-
   /** The "What's next?" choice after a sample result */
   const chooseNext = useCallback(async (next: SampleNext) => {
     const st = useBuilderStore.getState();
@@ -1577,14 +1562,13 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     setNextOpen(false);
     setNextReady(false);
     if (next === "save") {
+      // saved on their dashboard (account page), which then offers their own bathroom
       const sn: SampleNextSaved = { path: samplePath ?? "", sampleId: sampleId!, style, tap: sampleTap };
-      if (isAuthed()) {
-        tryOwnPhoto();
-        goTo("upload");
-        await finishSampleSave(sn);
-        return;
-      }
-      try { sessionStorage.setItem(SAMPLE_NEXT_KEY, JSON.stringify(sn)); } catch { /* private mode: they still sign in */ }
+      try {
+        sessionStorage.setItem(SAMPLE_NEXT_KEY, JSON.stringify(sn));
+        sessionStorage.setItem(CARRY_KEY, JSON.stringify({ style, tap: sampleTap }));
+      } catch { /* private mode: they still sign in */ }
+      if (isAuthed()) { router.push("/account"); return; }
       setAuthForSampleSave(true);
       setShowAuthModal(true);
       return;
@@ -1594,7 +1578,23 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     setEntry({ kind: next, sampleId, style, tap: sampleTap });
     tryOwnPhoto();
     goTo("upload");
-  }, [samplePath, sampleId, sampleTap, tryOwnPhoto, goTo, finishSampleSave, carrySamplePicks, chooseEffort]);
+  }, [samplePath, sampleId, sampleTap, tryOwnPhoto, goTo, carrySamplePicks, chooseEffort, router]);
+
+  // from the dashboard after saving a sample: their picks, Get it perfect, and the sample if they chose it
+  useEffect(() => {
+    if (room !== "bathroom") return;
+    let carry: { style?: DesignStyleId | null; tap?: SampleTap } | null = null;
+    try { const raw = sessionStorage.getItem(CARRY_KEY); carry = raw ? JSON.parse(raw) : null; sessionStorage.removeItem(CARRY_KEY); } catch { /* ignore */ }
+    const wanted = new URLSearchParams(window.location.search).get("sample");
+    const sid = wanted && /^s[1-5]$/.test(wanted) ? (wanted as SampleId) : null;
+    if (!carry && !sid) return;
+    const tap = carry?.tap ?? "silver";
+    carrySamplePicks(carry?.style ?? null, tap);
+    chooseEffort("detailed");
+    if (sid) void handleSample(sid);
+    else setEntry({ kind: "upload", sampleId: null, style: carry?.style ?? null, tap });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // the panel slides up about two seconds after a sample result appears
   useEffect(() => {
@@ -3037,7 +3037,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     </p>
                     <button
                       type="button"
-                      onClick={() => void askToSave()}
+                      onClick={() => void askToSave(true)}
                       className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-5 py-3 text-sm font-bold text-white shadow-warm-sm transition-all duration-200 hover:bg-terracotta-600"
                     >
                       Save my design
@@ -3049,7 +3049,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               {/* Happy already? Take them straight to the last step */}
               {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-semibold text-emerald-900">Love how it looks? Send it to a builder in one step.</p>
+                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Send it to a builder in one step." : "Love how it looks? Save it to your free account, then send it to a builder."}</p>
                   <button
                     type="button"
                     onClick={happyWithLook}
@@ -3473,12 +3473,13 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
           {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same Google account to pick up where you left off.</> })}
           {...(authForSampleSave && { title: "Save your design", message: <>Sign in with Google to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
           {...(authForSave && { title: "Save your design", message: <>Sign in with Google to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
+          returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
           onSuccess={() => {
             setShowAuthModal(false);
-            if (authForSampleSave) { setAuthForSampleSave(false); const sn = takeSampleNext(); if (sn) { tryOwnPhoto(); goTo("upload"); void finishSampleSave(sn); } return; }
+            if (authForSampleSave || authToDashboard) { setAuthForSampleSave(false); setAuthToDashboard(false); router.push("/account"); return; }
             if (authForSave) setAuthForSave(false); else if (!authForDraft) executeGenerate();
           }}
-          onClose={() => { setShowAuthModal(false); setAuthForDraft(false); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
+          onClose={() => { setShowAuthModal(false); setAuthForDraft(false); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } setAuthToDashboard(false); if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
         />
       )}
 
@@ -3554,9 +3555,6 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   );
 }
 
-function peekSampleNext(): boolean {
-  try { return !!sessionStorage.getItem(SAMPLE_NEXT_KEY); } catch { return false; }
-}
 function takeSampleNext(): SampleNextSaved | null {
   try {
     const raw = sessionStorage.getItem(SAMPLE_NEXT_KEY);

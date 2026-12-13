@@ -87,13 +87,26 @@ export default function AccountPage() {
   const [branded, setBranded] = useState<boolean | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [briefs, setBriefs] = useState<BriefSummary[] | null>(null);
+  // arrived from a sample's "Love it: save it" (see SampleNextSteps): save it, then show the next step
+  const [justSaved, setJustSaved] = useState<"saved" | "failed" | null>(null);
+  const [justSavedSample, setJustSavedSample] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/account", { cache: "no-store" });
       if (res.status === 401) { setState("signed-out"); return; }
       if (!res.ok) throw new Error(String(res.status));
-      const acct = (await res.json()) as AccountResponse;
+      let acct = (await res.json()) as AccountResponse;
+      const pending = takeSampleSave();
+      if (pending) {
+        setJustSavedSample(pending.sampleId ?? null);
+        const saved = await fetch("/api/save-sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: pending.path }) }).then((r) => r.ok).catch(() => false);
+        setJustSaved(saved ? "saved" : "failed");
+        if (saved) {
+          const again = await fetch("/api/account", { cache: "no-store" }).catch(() => null);
+          if (again?.ok) acct = (await again.json()) as AccountResponse;
+        }
+      }
       setAccount(acct);
       setState("ready");
       setDrafts(await listAccountDrafts() ?? []);
@@ -263,6 +276,58 @@ export default function AccountPage() {
           </div>
         </section>
 
+        {/* ── Just saved a sample design: the next step ── */}
+        {justSaved && (
+          <section className="flex flex-col gap-3 rounded-3xl border border-terracotta/25 bg-terracotta/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-base font-bold text-charcoal">{justSaved === "saved" ? "Saved to your account ✓" : "Signed in ✓"}</p>
+              <p className="text-sm text-charcoal/65">
+                {justSaved === "saved" ? "Your design is in Saved designs below. " : "We couldn't save the sample just now. "}
+                Next: get a cost estimate and a free quick quote by designing your own bathroom.
+              </p>
+            </div>
+            <div className="flex flex-shrink-0 flex-col gap-2 sm:flex-row">
+              <Link href="/bathroom?start=1" className="flex items-center justify-center gap-2 rounded-xl bg-terracotta px-5 py-3 text-sm font-bold text-white hover:bg-terracotta/90">
+                Upload my bathroom <ArrowRight size={15} />
+              </Link>
+              {justSavedSample && (
+                <Link href={`/bathroom?sample=${justSavedSample}`} className="flex items-center justify-center rounded-xl border border-sand-200 bg-white px-5 py-3 text-sm font-semibold text-charcoal/75 hover:border-terracotta/40">
+                  Keep designing on the sample
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ── Saved designs ────────────────────────────────────── */}
+        <section>
+          <div className="mb-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-charcoal"><ImageIcon size={18} className="text-terracotta" /> Saved designs</h2>
+            <p className="text-sm text-charcoal/50">Your saved designs and AI renders{account.renders.length >= 24 ? " (latest 24)" : ""}.</p>
+          </div>
+          {account.renders.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-sand-300 bg-white/40 px-6 py-8 text-center text-sm text-charcoal/50">
+              Your AI renders will appear here once you generate one.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {account.renders.map((r) => (
+                <button key={r.id} onClick={() => setViewing(r)} disabled={!r.url}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand-100 text-left shadow-warm-sm">
+                  {r.url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.url} alt={`${roomName(r.roomType)} render`} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                  )}
+                  {watermark && <PreviewWatermark />}
+                  <span className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/65 to-transparent px-3 pb-2 pt-6 text-xs font-semibold text-white">
+                    {roomName(r.roomType)} · {fmtDate(r.createdAt)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* ── Numbers ──────────────────────────────────────────── */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
@@ -277,26 +342,6 @@ export default function AccountPage() {
             </div>
           ))}
         </section>
-
-        {/* ── Quick actions ────────────────────────────────────── */}
-        <section className="grid gap-3 sm:grid-cols-4">
-          {(["bathroom", "kitchen", "bedroom"] as RoomType[]).map((r) => {
-            const Icon = ROOM_ICON[r];
-            return (
-              <Link key={r} href={ROOM_PAGES[r].path}
-                className="flex items-center gap-3 rounded-2xl border-2 border-sand-200 bg-white/60 px-4 py-3 text-sm font-bold text-charcoal/75 transition-colors hover:border-terracotta/40 hover:text-terracotta">
-                <Icon size={18} className="text-terracotta" /> New {r} design
-              </Link>
-            );
-          })}
-          <Link href="/connect"
-            className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-charcoal/90">
-            <MessageSquare size={18} /> Send my brief to a builder
-          </Link>
-        </section>
-
-        {/* ── Save to the phone's home screen (hidden once added or dismissed) ── */}
-        <AddToHomeScreenCard />
 
         {/* ── Whole-home project ──────────────────────────────── */}
         {drafts && drafts.length > 0 && (
@@ -356,35 +401,6 @@ export default function AccountPage() {
                   </div>
                 );
               })}
-            </div>
-          )}
-        </section>
-
-        {/* ── Saved designs ────────────────────────────────────── */}
-        <section>
-          <div className="mb-3">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-charcoal"><ImageIcon size={18} className="text-terracotta" /> Saved designs</h2>
-            <p className="text-sm text-charcoal/50">Every AI render you&apos;ve generated{account.renders.length >= 24 ? " (latest 24)" : ""}.</p>
-          </div>
-          {account.renders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-sand-300 bg-white/40 px-6 py-8 text-center text-sm text-charcoal/50">
-              Your AI renders will appear here once you generate one.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {account.renders.map((r) => (
-                <button key={r.id} onClick={() => setViewing(r)} disabled={!r.url}
-                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand-100 text-left shadow-warm-sm">
-                  {r.url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.url} alt={`${roomName(r.roomType)} render`} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-                  )}
-                  {watermark && <PreviewWatermark />}
-                  <span className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/65 to-transparent px-3 pb-2 pt-6 text-xs font-semibold text-white">
-                    {roomName(r.roomType)} · {fmtDate(r.createdAt)}
-                  </span>
-                </button>
-              ))}
             </div>
           )}
         </section>
@@ -563,6 +579,27 @@ export default function AccountPage() {
           </section>
         )}
 
+        {/* ── Least likely to be front of mind: another room, and saving to the phone ── */}
+        {/* ── Design another room ── */}
+        <section className="grid gap-3 sm:grid-cols-4">
+          {(["bathroom", "kitchen", "bedroom"] as RoomType[]).map((r) => {
+            const Icon = ROOM_ICON[r];
+            return (
+              <Link key={r} href={ROOM_PAGES[r].path}
+                className="flex items-center gap-3 rounded-2xl border-2 border-sand-200 bg-white/60 px-4 py-3 text-sm font-bold text-charcoal/75 transition-colors hover:border-terracotta/40 hover:text-terracotta">
+                <Icon size={18} className="text-terracotta" /> New {r} design
+              </Link>
+            );
+          })}
+          <Link href="/connect"
+            className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-charcoal/90">
+            <MessageSquare size={18} /> Send my brief to a builder
+          </Link>
+        </section>
+
+        {/* ── Save to the phone's home screen (hidden once added or dismissed) ── */}
+        <AddToHomeScreenCard />
+
         <EmailPrefs />
 
         <DeleteAccount planKind={plan.kind} />
@@ -599,4 +636,14 @@ export default function AccountPage() {
       {paywall && <PaywallModal reason={paywall} onClose={() => setPaywall(null)} />}
     </div>
   );
+}
+
+/** The sample design to save after signing in from "Love it: save it" (set by RoomConfigurator) */
+function takeSampleSave(): { path: string; sampleId?: string } | null {
+  try {
+    const raw = sessionStorage.getItem("rr_sample_next");
+    sessionStorage.removeItem("rr_sample_next");
+    const v = raw ? JSON.parse(raw) as { path?: unknown; sampleId?: unknown } : null;
+    return v && typeof v.path === "string" ? { path: v.path, sampleId: typeof v.sampleId === "string" ? v.sampleId : undefined } : null;
+  } catch { return null; }
 }

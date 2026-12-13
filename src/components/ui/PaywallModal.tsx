@@ -11,6 +11,7 @@
 import { useEffect } from "react";
 import { X, Sparkles } from "lucide-react";
 import PricingPlans from "@/components/ui/PricingPlans";
+import FounderNote from "@/components/ui/FounderNote";
 import { track } from "@/lib/track";
 
 export type PaywallReason = "limit" | "pass_limit" | "refine" | "report" | "watermark" | "upgrade" | "4k" | "variations" | "share" | "project" | "builder";
@@ -71,6 +72,7 @@ export default function PaywallModal({ onClose, reason = "limit" }: PaywallModal
         </div>
         <div className="p-5 sm:p-7">
           <PricingPlans compact />
+          <div className="mt-5"><FounderNote variant="line" /></div>
         </div>
       </div>
     </div>

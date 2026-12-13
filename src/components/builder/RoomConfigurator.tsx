@@ -615,7 +615,7 @@ function getRegionLabel(xPct: number, yPct: number): string {
 }
 
 function ArchitectViewport({
-  onGenerate, onRegionClick, isGenerating,
+  onGenerate, onRegionClick, isGenerating, busyLabel,
   viewportState, generateDescription, generateError, refinementMode,
   historyLength, historyIdx, onNavigateHistory, brushRef, brushSize = "M", onMaskChange,
   watermark = false, onUpgrade, canExport4k = false, on4kLocked,
@@ -634,6 +634,8 @@ function ArchitectViewport({
   onRegionClick:     (region: string) => void;
   onZoneClick?:      (zone: ZoneId) => void;
   isGenerating:      boolean;
+  /** Footer text while busy (the sample's short "Styling your bathroom…") */
+  busyLabel?:        string;
   viewportState:     ViewportState;
   generateDescription: string | null;
   generateError:       string | null;
@@ -1020,7 +1022,7 @@ function ArchitectViewport({
         <span className="flex items-center gap-1.5">
           <span className={cn("w-1.5 h-1.5 rounded-full",
             isGenerating ? "bg-terracotta animate-pulse" : hasGenerated ? "bg-green-500" : "bg-white/20")} />
-          {isGenerating ? "Generating…" : hasGenerated ? "Preview ready" : "Ready to render"}
+          {isGenerating ? busyLabel ?? "Generating…" : hasGenerated ? "Preview ready" : "Ready to render"}
         </span>
       </div>
 
@@ -1426,6 +1428,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
   const [sampleTap,          setSampleTap]          = useState<SampleTap>("silver");
+  // the short pause before a sample result appears (it reads as a result being put together, not a flash)
+  const [exampleLoading,     setExampleLoading]     = useState(false);
   // the last sample result shown, so trying the same choices again shows the other variation
   const lastSampleRef = useRef<string | null>(null);
   // Signed out, the sample room shows a ready-made example (so the one free preview is kept
@@ -1725,13 +1729,25 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       lastSampleRef.current = `${combo}-${variant}`;
       track("example", { room: st.roomType, ...(sampleId && { detail: `${sampleId}: ${style ?? "default"}, ${sampleTap}` }) });
       const url = sampleResult(st.roomType, sampleId, style, sampleTap, variant);
-      setGeneratedImageUrl(url);
+      // about 3 seconds of the normal "working" screen (the image loads meanwhile), so the
+      // result lands as a moment rather than an instant swap; it's still labelled an example
+      setGeneratedImageUrl(null);
       setGenerateDescription(null);
       setGenerateError(null);
+      setExampleShown(false);
+      setExampleLoading(true);
+      setIsGenerating(true);
+      setViewportState("generating");
+      goTo("estimate");
+      const preload = new window.Image();
+      preload.src = url;
+      await new Promise((r) => setTimeout(r, 2800));
+      setGeneratedImageUrl(url);
       pushToHistory(url);
       setExampleShown(true);
+      setIsGenerating(false);
+      setExampleLoading(false);
       setViewportState("ready");
-      goTo("estimate");
       return;
     }
     setExampleShown(false);
@@ -2967,6 +2983,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 onZoneClick={handleZoneClick}
                 activeZone={activeZone}
                 isGenerating={isGenerating}
+                busyLabel={exampleLoading ? `Styling your ${roomName.toLowerCase()}…` : undefined}
                 viewportState={viewportState}
                 generateDescription={generateDescription}
                 generateError={generateError}

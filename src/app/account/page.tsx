@@ -31,7 +31,7 @@ import type { RoomType } from "@/lib/roomTypes";
 import type { AccountResponse } from "@/app/api/account/route";
 
 interface ShareReplySummary { kind: "approve" | "question" | "message" | "version"; from?: "owner" | "guest"; option?: string | null; name: string; contact: string; message: string | null; at: string }
-interface ShareSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; options?: string[]; firstViewedAt?: string | null; audience?: "client" | "builder"; guest?: { name: string | null; email: string | null } | null; replies: ShareReplySummary[] }
+interface ShareSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; options?: string[]; firstViewedAt?: string | null; audience?: "client" | "builder" | "partner"; guest?: { name: string | null; email: string | null } | null; replies: ShareReplySummary[] }
 interface BriefSummary { id: string; createdAt: string; room: string; estimate: number; timeline: string | null; address: string | null; reportUrl: string | null; renderUrl: string | null }
 import { cn, formatAUD } from "@/lib/utils";
 
@@ -461,11 +461,11 @@ export default function AccountPage() {
           <section>
             <div className="mb-3">
               <h2 className="flex items-center gap-2 text-lg font-bold text-charcoal"><Link2 size={18} className="text-terracotta" /> Shared pages</h2>
-              <p className="text-sm text-charcoal/50">Private pages you&apos;ve shared with a builder or client. Messages, approvals and updates show on each page, and the latest are here. Turn one off and the link stops working.</p>
+              <p className="text-sm text-charcoal/50">Private pages you&apos;ve shared with your partner, a builder or a client. Messages, approvals and updates show on each page, and the latest are here. Turn one off and the link stops working.</p>
             </div>
             {shares.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-sand-300 bg-white/40 px-6 py-8 text-center text-sm text-charcoal/50">
-                No shared pages yet. Tap &ldquo;Share with my builder&rdquo; or &ldquo;Share with client&rdquo; under any preview to make one.
+                No shared pages yet. Tap &ldquo;Show your partner&rdquo;, &ldquo;Share with my builder&rdquo; or &ldquo;Share with client&rdquo; under any preview to make one.
               </div>
             ) : (
               <div className="flex flex-col divide-y divide-sand-100 overflow-hidden rounded-2xl border border-sand-200 bg-white/80">
@@ -479,7 +479,7 @@ export default function AccountPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-charcoal">{sh.title}</p>
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-charcoal/50">
-                        <span>{sh.audience === "builder" ? `With ${sh.guest?.name ?? "your builder"} · ` : ""}{roomName(sh.roomType)}{sh.options && sh.options.length > 1 ? ` · ${sh.options.length} options` : ""} · shared {fmtDate(sh.createdAt)}</span>
+                        <span>{sh.audience === "builder" ? `With ${sh.guest?.name ?? "your builder"} · ` : sh.audience === "partner" ? "For your partner · " : ""}{roomName(sh.roomType)}{sh.options && sh.options.length > 1 ? ` · ${sh.options.length} options` : ""} · shared {fmtDate(sh.createdAt)}</span>
                         <span className={cn("flex items-center gap-1 font-semibold", sh.firstViewedAt ? "text-charcoal/60" : "text-charcoal/35")}>
                           <Eye size={12} /> {sh.firstViewedAt ? `Opened ${fmtDate(sh.firstViewedAt)}` : "Not opened yet"}
                         </span>

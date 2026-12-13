@@ -17,7 +17,7 @@ import { shareRows } from "@/lib/shareRows";
 import { toJpeg } from "@/lib/watermark";
 import { cn } from "@/lib/utils";
 
-interface PageSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; audience?: "client" | "builder"; guest?: { name: string | null } | null }
+interface PageSummary { id: string; title: string; roomType: string; createdAt: string; thumbUrl: string | null; audience?: "client" | "builder" | "partner"; guest?: { name: string | null } | null }
 
 const input = "rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-base font-normal text-charcoal outline-none placeholder:text-charcoal/30 focus:border-terracotta focus:ring-2 focus:ring-terracotta/20";
 
@@ -42,7 +42,7 @@ export default function BuilderShareModal({ estimate, startOn = "new", onClose }
 
   useEffect(() => {
     fetch("/api/shares", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { shares: [] }))
-      .then((d) => { const list = (d.shares ?? []) as PageSummary[]; setPages(list); if (list[0]) setPageId(list[0].id); })
+      .then((d) => { const list = ((d.shares ?? []) as PageSummary[]).filter((p) => p.audience !== "partner"); setPages(list); if (list[0]) setPageId(list[0].id); })
       .catch(() => setPages([]));
   }, []);
 

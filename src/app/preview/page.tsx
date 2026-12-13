@@ -17,6 +17,7 @@ import {
   Lock,
 } from "lucide-react";
 import PaywallModal from "@/components/ui/PaywallModal";
+import PartnerShareModal from "@/components/builder/PartnerShareModal";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { useUserStatus, hasProAccess, hasProTier } from "@/lib/useUserStatus";
 import type { ReportBrand } from "@/lib/generateProReportPDF";
@@ -138,6 +139,7 @@ export default function PreviewPage() {
   const [downloadHover, setDownloadHover] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [paywall, setPaywall] = useState<"report" | "watermark" | null>(null);
+  const [partnerOpen, setPartnerOpen] = useState(false);
 
   // Free tier: watermark on the render, Pro Report locked
   const userStatus = useUserStatus();
@@ -594,18 +596,12 @@ export default function PreviewPage() {
                 )}
               </div>
 
-              <Button
-                variant="ghost"
-                size="md"
-                className="flex-1"
-                onClick={() => {
-                  if (navigator.share) {
-                    navigator.share({ title: "My Reno Ready Design", url: window.location.href });
-                  }
-                }}
-              >
-                <Share2 size={16} className="mr-1" /> Share
-              </Button>
+              {/* a private page for their partner (this page's own address only works on their device) */}
+              {hasImage && userStatus.userId && (
+                <Button variant="ghost" size="md" className="flex-1" onClick={() => setPartnerOpen(true)}>
+                  <Share2 size={16} className="mr-1" /> Show your partner
+                </Button>
+              )}
             </div>
 
             {/* Trust note */}
@@ -620,6 +616,7 @@ export default function PreviewPage() {
         </div>
       </div>
 
+      {partnerOpen && <PartnerShareModal estimate={formatAUD(projectBrief ? Math.round(grandTotal / 500) * 500 : estimatedCost)} onClose={() => setPartnerOpen(false)} />}
       {paywall && <PaywallModal reason={paywall} onClose={() => setPaywall(null)} />}
     </div>
   );

@@ -130,6 +130,10 @@ function PassCard({ compact = false }: { compact?: boolean }) {
           <span className="mb-1.5 text-sm font-semibold text-charcoal/50">AUD once</span>
         </div>
         <p className="mt-1 text-xs font-semibold text-emerald-700">Just {perRender} a render · 7 days of access</p>
+        {/* the price anchor: what $19 is being compared with in their head */}
+        <p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-xs leading-relaxed text-charcoal/65 ring-1 ring-sand-200">
+          <strong className="text-charcoal">Less than one hour with an interior designer</strong> (usually $150+ an hour), and under 0.1% of a typical $20,000+ bathroom or kitchen reno.
+        </p>
       </div>
       <ul className="flex flex-col gap-2.5 flex-1">{pass.features.map((f) => <Feature key={f}>{f}</Feature>)}</ul>
       <div className="flex flex-col gap-1.5">

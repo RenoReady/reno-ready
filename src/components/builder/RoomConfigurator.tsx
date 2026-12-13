@@ -1596,10 +1596,15 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the panel slides up about two seconds after a sample result appears
+  // the panel slides up ten seconds after a sample result appears (time to take it in first)
+  // (the small "What's next?" button shows straight away for anyone ready sooner; if they've
+  // already opened or closed the panel, it doesn't pop up again by itself)
+  const nextTouchedRef = useRef(false);
   useEffect(() => {
     if (!exampleShown || !sampleId || isGenerating) return;
-    const t = setTimeout(() => { setNextReady(true); setNextOpen(true); }, 2000);
+    nextTouchedRef.current = false;
+    setNextReady(true);
+    const t = setTimeout(() => { if (!nextTouchedRef.current) setNextOpen(true); }, 10_000);
     return () => clearTimeout(t);
   }, [exampleShown, sampleId, isGenerating, samplePath]);
 
@@ -3511,7 +3516,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         />
       )}
       {exampleShown && sampleId && nextReady && !showAuthModal && stage === "estimate" && (
-        <SampleNextSteps open={nextOpen} onOpen={() => setNextOpen(true)} onClose={() => setNextOpen(false)} onChoose={(n) => void chooseNext(n)} />
+        <SampleNextSteps open={nextOpen} onOpen={() => { nextTouchedRef.current = true; setNextOpen(true); }} onClose={() => { nextTouchedRef.current = true; setNextOpen(false); }} onChoose={(n) => void chooseNext(n)} />
       )}
       {askWhy && !paywall && <StoppedWhy reason={askWhy} room={roomType} onDone={() => setAskWhy(null)} />}
 

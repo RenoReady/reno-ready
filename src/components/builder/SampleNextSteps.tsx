@@ -2,7 +2,7 @@
 
 /**
  * After a sample bathroom result: a panel that slides up from the bottom about
- * two seconds in (so the "wow" lands first), leaving the top of the result
+ * ten seconds in (so the "wow" lands first), leaving the top of the result
  * visible, with the three next steps:
  *   save     "Love it: save it and send it to a builder"   → sign in, saved, then their own design (Get it perfect)
  *   cost     "How much would something like this cost?"     → their own photo, Make it mine (~3 min)

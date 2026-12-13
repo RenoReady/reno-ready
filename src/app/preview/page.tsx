@@ -257,7 +257,7 @@ export default function PreviewPage() {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-[1fr_400px] gap-5 sm:gap-8 items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-5 sm:gap-8 items-start">
 
           {/* ── LEFT: AI Preview / Sample slider ────────────────── */}
           <div className="flex flex-col gap-6">
@@ -494,10 +494,10 @@ export default function PreviewPage() {
                     { label: "Lighting",  value: selectionText(bedroomSelections.lighting,      isKept(bedroomSelections.keepExisting, "lighting")) },
                     { label: "Storage",   value: selectionText(bedroomSelections.storage,       isKept(bedroomSelections.keepExisting, "storage")) },
                   ] : [
-                    { label: "Floor",   value: selectionText(floorLabel, isKept(keepExisting, "floor")) },
-                    { label: "Wall",    value: selectionText(wallLabel,  isKept(keepExisting, "walls")) },
-                    { label: "Vanity",  value: vanity  ? vanityLabel  : "Not selected" },
-                    { label: "Tapware", value: tapware ? tapwareLabel : "Not selected" },
+                    { label: "Floor",   value: selectionText(floorLabel, isKept(keepExisting, "floor"), designStyle ? "To suit your style" : undefined) },
+                    { label: "Wall",    value: selectionText(wallLabel,  isKept(keepExisting, "walls"), designStyle ? "To suit your style" : undefined) },
+                    { label: "Vanity",  value: vanity  ? vanityLabel  : designStyle ? "Floating, to suit your style" : "Not selected" },
+                    { label: "Tapware", value: tapware ? tapwareLabel : designStyle ? "To suit your style" : "Not selected" },
                   ]
                 ).map(({ label, value }) => (
                   <div key={label} className="rounded-xl bg-sand-50 border border-sand-200 px-3 py-2.5">

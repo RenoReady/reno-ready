@@ -4,11 +4,12 @@
  * Drafts come from /api/drafts.
  */
 
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { FREE_GENERATION_LIMIT } from "@/lib/plans";
 import { getAllowance } from "@/lib/usage";
 import { GENERATIONS_BUCKET } from "@/lib/generations";
+import { claimAnonPreviews } from "@/lib/anonPreviews";
 
 export const dynamic = "force-dynamic";
 
@@ -34,24 +35,34 @@ export interface AccountResponse {
   renders: { id: string; roomType: string; createdAt: string; url: string | null; hadPhoto: boolean }[];
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to see your account." }, { status: 401 });
 
   const svc = createSupabaseServiceRoleClient();
-  const [allowance, { data: profile }, { data: gens }] = await Promise.all([
+  // a preview made in this browser before signing in becomes theirs (same as on the next render)
+  await claimAnonPreviews(req, user.id).catch(() => 0);
+  const [allowance, { data: profile }, { data: gens }, { data: anon }] = await Promise.all([
     getAllowance(user),
     svc.from("profiles").select("created_at").eq("id", user.id).single(),
     svc.from("generations")
       .select("id, room_type, image_path, had_photo, created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(RENDERS_SHOWN),
+    svc.from("anon_previews")
+      .select("id, room, image_path, created_at")
+      .eq("claimed_by", user.id).not("image_path", "is", null).order("created_at", { ascending: false }).limit(RENDERS_SHOWN),
   ]);
 
   const kind = allowance.tier;
   const isPro = kind === "pro";
 
-  const paths = (gens ?? []).map((g) => g.image_path as string);
+  // their signed-out previews (kept 30 days) sit alongside the signed-in renders
+  const all = [
+    ...(gens ?? []).map((g) => ({ id: g.id as string, roomType: g.room_type as string, path: g.image_path as string, createdAt: g.created_at as string, hadPhoto: !!g.had_photo })),
+    ...(anon ?? []).map((a) => ({ id: `anon-${a.id}`, roomType: (a.room as string | null) ?? "bathroom", path: a.image_path as string, createdAt: a.created_at as string, hadPhoto: true })),
+  ].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, RENDERS_SHOWN);
+  const paths = all.map((g) => g.path);
   const signed = paths.length ? (await svc.storage.from(GENERATIONS_BUCKET).createSignedUrls(paths, 3600)).data ?? [] : [];
   const urlFor = new Map(signed.map((s) => [s.path, s.signedUrl]));
 
@@ -74,10 +85,7 @@ export async function GET() {
     },
     generationCount: allowance.generationCount,
     freeLimit:       FREE_GENERATION_LIMIT,
-    renders: (gens ?? []).map((g) => ({
-      id: g.id as string, roomType: g.room_type as string, createdAt: g.created_at as string,
-      url: urlFor.get(g.image_path as string) ?? null, hadPhoto: !!g.had_photo,
-    })),
+    renders: all.map((g) => ({ id: g.id, roomType: g.roomType, createdAt: g.createdAt, url: urlFor.get(g.path) ?? null, hadPhoto: g.hadPhoto })),
   };
   return NextResponse.json(body);
 }

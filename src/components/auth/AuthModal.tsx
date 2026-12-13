@@ -56,9 +56,11 @@ interface AuthModalProps {
   /** Overrides the headline, e.g. when signing in to buy a plan */
   title?:    string;
   message?:  React.ReactNode;
+  /** Page to land on after Google (e.g. "/account"); default: back to this page */
+  returnTo?: string;
 }
 
-export default function AuthModal({ onSuccess, onClose, title, message }: AuthModalProps) {
+export default function AuthModal({ onSuccess, onClose, title, message, returnTo }: AuthModalProps) {
   const overlayRef          = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
@@ -100,7 +102,7 @@ export default function AuthModal({ onSuccess, onClose, title, message }: AuthMo
     setError(null);
     try {
       const supabase = getSupabase();
-      document.cookie = `${RETURN_COOKIE}=${encodeURIComponent(returnPath())}; path=/; max-age=900; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+      document.cookie = `${RETURN_COOKIE}=${encodeURIComponent(returnTo ?? returnPath())}; path=/; max-age=900; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

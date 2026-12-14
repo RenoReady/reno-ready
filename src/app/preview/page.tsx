@@ -513,7 +513,7 @@ export default function PreviewPage() {
             {/* Primary CTA — Connect (always visible) */}
             <Link href="/connect">
               <Button variant="primary" size="lg" fullWidth className="group">
-                {hasImage ? `Connect with a Builder` : "Save Selections / Connect"}
+                {hasImage ? `Get a free quote` : "Save Selections / Connect"}
                 <ArrowRight size={18} className="ml-1 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>

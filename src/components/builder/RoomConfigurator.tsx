@@ -3076,7 +3076,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               {/* Happy already? Take them straight to the last step */}
               {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Send it to a builder in one step." : "Love how it looks? Save it to your free account, then send it to a builder."}</p>
+                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Get a free quote from a trusted local renovator." : "Love how it looks? Save it to your free account, then get a free quote from a local renovator."}</p>
                   <button
                     type="button"
                     onClick={happyWithLook}
@@ -3444,7 +3444,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   )}
                 >
                   <MessageSquare size={18} />
-                  Send my brief to a builder
+                  Get a free quote from a local renovator
                   <ArrowRight size={16} />
                 </button>
               )}

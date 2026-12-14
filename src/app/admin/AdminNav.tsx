@@ -4,7 +4,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Filter, ImageIcon, Hammer, ArrowUpRight, Loader2 } from "lucide-react";
+import { LayoutDashboard, Users, Filter, ImageIcon, Hammer, HardHat, ArrowUpRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/admin/funnel", label: "Funnel & traffic", icon: Filter },
   { href: "/admin/renders", label: "Renders & health", icon: ImageIcon },
   { href: "/admin/leads", label: "Leads & projects", icon: Hammer },
+  { href: "/admin/partners", label: "Builder partners", icon: HardHat },
 ];
 
 export default function AdminNav() {

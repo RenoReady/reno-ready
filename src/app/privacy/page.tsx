@@ -89,7 +89,7 @@ export default function PrivacyPage() {
             ]} />
             <p>
               <strong>Builders.</strong> When you submit a builder enquiry, your details and design brief are sent to
-              Reno Ready, and we pass them to a local building company we work with, who may contact you to arrange a
+              Reno Ready, and we pass them to one local renovator we work with, who will contact you to arrange a
               site visit and quote. They use your details only for your enquiry. We don&apos;t share your details
               with builders unless you&apos;ve asked to be connected.
             </p>

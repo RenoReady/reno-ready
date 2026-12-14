@@ -77,7 +77,7 @@ export function reminderEmail(d: Pick<DraftSummary, "id" | "roomType" | "title" 
   const hi = name ? `Hi ${esc(name.split(" ")[0])},` : "Hi,";
   const subject = d.hasRender ? `Your ${room} design is saved and ready` : `Finish your ${room} design in a minute`;
   const lead = d.hasRender
-    ? `Your ${room} design is saved${d.estimateTotal ? `, with an estimate of <strong>${formatAUD(d.estimateTotal)}</strong>` : ""}. Pick up where you left off: try another look, or send it to a builder for a quote.`
+    ? `Your ${room} design is saved${d.estimateTotal ? `, with an estimate of <strong>${formatAUD(d.estimateTotal)}</strong>` : ""}. Pick up where you left off: try another look, or get a free quote from a local renovator.`
     : `You started designing your ${room} on Reno Ready. Your photo and choices are saved, and it only takes about 30 seconds to see your room transformed.`;
   const heading = d.hasRender ? `Your ${room} design is ready when you are` : `Your ${room} is one click from a makeover`;
   // without a render the image is their own "before" photo, so say so

@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       <p style="margin:0;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#D27D5E;">Reno Ready</p>
       <h1 style="margin:8px 0 12px;font-size:22px;line-height:1.3;">Here&#39;s your ${esc(roomName)} design</h1>
       <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#3E4A57;">Thanks for trying Reno Ready.${estimate ? ` Your estimate came to about <strong>${esc(estimate)}</strong>.` : ""}</p>
-      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Want to change something? Sign in for free to save it, make a free edit, and send it to a builder for a quote.</p>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Want to change something? Sign in for free to save it, make a free edit, and get a free quote from a local renovator.</p>
       <a href="${link}" style="display:inline-block;background:#D27D5E;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Continue my design</a>
       <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#6B7480;">Opens where you left off on the device you used. Questions? Just reply to this email.</p>
     </div>
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     </div>
   </div>
 </body></html>`;
-    const text = `Here's your ${roomName} design from Reno Ready.${estimate ? ` Your estimate came to about ${estimate}.` : ""}\n\nWant to change something? Sign in for free to save it, make a free edit, and send it to a builder for a quote.\n\nContinue my design: ${link}\n(Opens where you left off on the device you used.)\n\nYou're getting this because you asked Reno Ready to email your design. We may follow up once or twice about it. Reply "unsubscribe" and we won't email you again.`;
+    const text = `Here's your ${roomName} design from Reno Ready.${estimate ? ` Your estimate came to about ${estimate}.` : ""}\n\nWant to change something? Sign in for free to save it, make a free edit, and get a free quote from a local renovator.\n\nContinue my design: ${link}\n(Opens where you left off on the device you used.)\n\nYou're getting this because you asked Reno Ready to email your design. We may follow up once or twice about it. Reply "unsubscribe" and we won't email you again.`;
 
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: sender, to: email, replyTo: CONTACT_EMAIL, subject, html, text,

@@ -420,7 +420,7 @@ export default function AccountPage() {
             <div className="flex h-24 items-center justify-center rounded-2xl border border-dashed border-sand-300"><Loader2 className="animate-spin text-charcoal/30" /></div>
           ) : briefs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-sand-300 bg-white/40 px-6 py-8 text-center text-sm text-charcoal/50">
-              No briefs yet. When you&apos;re happy with a design, tap &ldquo;Send my brief to a builder&rdquo; and it&apos;ll show here.
+              No briefs yet. When you&apos;re happy with a design, tap &ldquo;Get a free quote&rdquo; and it&apos;ll show here.
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-sand-100 overflow-hidden rounded-2xl border border-sand-200 bg-white/80">
@@ -593,7 +593,7 @@ export default function AccountPage() {
           })}
           <Link href="/connect"
             className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-charcoal/90">
-            <MessageSquare size={18} /> Send my brief to a builder
+            <MessageSquare size={18} /> Get a free quote from a local renovator
           </Link>
         </section>
 

@@ -78,3 +78,39 @@ After ~25 businesses with v1/v2: about 12% clicked, nobody replied. Interest is 
 The cloud environment has the Gemini key as GEMINI_API_KEY (added 5 Dec), so Claude can run a preview the same way the site's Generate does:
 `npx tsx --tsconfig tsconfig.json scripts/reno-render.ts --photo before.jpg --room bathroom --style warm-minimalist --note "..." --out after.jpg`
 Shrink the photo to about 1600px first. Each run uses Google AI credit, like one preview on the site.
+
+## Template v5 (January 2027): free leads, one renovator per area
+After ~35 businesses across v1–v4 (about 12% clicked, nobody replied), the problem looked like the offer, not the wording: every version asked a builder to try software. v5 offers jobs instead, which is what a builder Braiden spoke to said would be most valuable (Reno Ready as a lead platform).
+- Honest about where we are: it doesn't claim leads we don't have yet. "I'm choosing the first renovators now."
+- Free, one renovator per area (scarcity), and the answer is one word.
+- No tracking link (nothing to fix before sending). Inline image: `example-lead.jpg`, an example lead card (our own sample bathroom s3, before and the Modern design), clearly labelled "Example".
+- Subject: "Bathroom enquiries in {area}?" (or kitchen/renovation to suit the business)
+- Body:
+  > Hi {Name / there},
+  >
+  > {One line about the business.}
+  >
+  > I'm a Brisbane founder and I've built Reno Ready. Homeowners photograph their bathroom, design the new one and get a cost estimate. When they're ready for quotes, I pass them to one renovator in their area, with the photo, chosen finishes and budget already sorted. Here's what one looks like: {example-lead.jpg}
+  >
+  > **I'm choosing the first renovators now, and it's free while I'm getting started.** Would you like to be the one for {area}?
+  >
+  > Cheers, Braiden
+  > Not for you? Just reply "no thanks" and I won't email again.
+- Businesses that got an earlier version open with: "I emailed a few weeks back about Reno Ready. I've changed what I'm offering, and I think this suits {them} better."
+- Follow-up after 4 days: "Just checking whether you'd like {area} bathroom enquiries from Reno Ready. It's free, with no lock-in. A one-word reply is fine."
+- If they say yes, ask: the suburbs they cover, the jobs they want (bathrooms, kitchens or both), their minimum job size, and the best phone or email for leads.
+- Areas are first in, first served. Keep each area to one business (split by suburb or job type if two overlap).
+
+### Areas offered so far (v5 drafts, 14 Dec, to send in January)
+| Business | Area offered |
+|---|---|
+| Brisbane Bathroom Builders | Ipswich |
+| Redlands Renovations | the Redlands |
+| DHS Builders | Brisbane's southside |
+| HEW Projects | Logan |
+| Gold Class Renovations | Gold Coast kitchen and home renos |
+| Budget Bathrooms (clicked v2) | Gold Coast bathrooms |
+| Craftbuilt Kitchens (clicked v2) | kitchens in Brisbane's inner south |
+| ACC Building | Albany Creek and the Hills district |
+
+The v4 drafts for batch 8 were deleted and replaced by these (never sent). Suggested send: Tue 12 Jan (the first 5) and Wed 13 Jan (Budget Bathrooms, Craftbuilt, ACC), 6:45–7:15am. Next: the other ~25 businesses from v1–v4 get v5 once the first replies show whether it works.

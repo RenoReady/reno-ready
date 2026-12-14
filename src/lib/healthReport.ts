@@ -153,8 +153,10 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
     warnings.push(`None of the ${newUsers.length} new sign-up${newUsers.length === 1 ? "" : "s"} finished signing in. Google sign-in may be broken: try it in a private window.`);
   else if (neverSignedIn >= 2)
     warnings.push(`${neverSignedIn} of ${newUsers.length} new sign-ups never finished signing in.`);
-  if ((steps.generate ?? 0) >= 3 && previews === 0)
-    warnings.push(`${steps.generate} people clicked Generate but no previews were made.`);
+  // signed out, a sample shows a ready-made result with no AI call: only real attempts count here
+  const realGenerates = people.filter((p) => p.events.some((e) => e.step === "generate" && e.detail !== "sample example")).length;
+  if (realGenerates >= 3 && previews === 0)
+    warnings.push(`${realGenerates} people clicked Generate but no previews were made.`);
   // Google's prepaid AI credit running out stops every preview: say so plainly
   if (failedEvents.some((e) => /402|prepayment|billing|quota|RESOURCE_EXHAUSTED/i.test(e.detail ?? "")))
     warnings.push("Google AI credit or quota has run out, so previews are failing. Top up at aistudio.google.com (Billing) and turn on auto-reload.");

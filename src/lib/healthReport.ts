@@ -14,7 +14,7 @@
 
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
+import { ADMIN_EMAIL, CONTACT_EMAIL, isOwnEmail } from "@/lib/config";
 import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, groupPeople, stopReasons, type FunnelEvent, type FunnelStep, type Person } from "@/lib/funnel";
 import { moneySnapshot, type MoneySnapshot } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
@@ -123,12 +123,13 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
     users.push(...data.users);
     if (data.users.length < 200) break;
   }
-  const adminId = users.find((u) => u.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase())?.id;
+  // the admin and Braiden's other test accounts
+  const ownIds = new Set(users.filter((u) => isOwnEmail(u.email)).map((u) => u.id));
   // a sign-up from the last few minutes may still be mid sign-in, so give it an hour
-  const newUsers = users.filter((u) => u.id !== adminId && u.created_at >= since && Date.parse(u.created_at) < now - 60 * 60_000);
+  const newUsers = users.filter((u) => !ownIds.has(u.id) && u.created_at >= since && Date.parse(u.created_at) < now - 60 * 60_000);
   const neverSignedIn = newUsers.filter((u) => !u.last_sign_in_at).length;
 
-  const exclude = adminId ? [adminId] : [];
+  const exclude = [...ownIds];
   const weekEvents = await fetchEvents(new Date(now - 8 * DAY).toISOString());
   const events = weekEvents.filter((e) => e.created_at >= since);
   const people = groupPeople(events, exclude);
@@ -140,7 +141,7 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
   const failures = [...new Set(failedEvents.map((e) => e.detail ?? "unknown error"))].slice(0, 5);
 
   // the 7 days before the last 24 hours, averaged per day
-  const signupMs = users.filter((u) => u.id !== adminId).map((u) => Date.parse(u.created_at));
+  const signupMs = users.filter((u) => !ownIds.has(u.id)).map((u) => Date.parse(u.created_at));
   const days = Array.from({ length: 7 }, (_, i) => dayStats(weekEvents, signupMs, exclude, now - (i + 2) * DAY, now - (i + 1) * DAY));
   const avg = (k: keyof DayStats) => Math.round((days.reduce((n, d) => n + d[k], 0) / 7) * 10) / 10;
   const avg7: DayStats = { people: avg("people"), signups: avg("signups"), previews: avg("previews"), paid: avg("paid") };

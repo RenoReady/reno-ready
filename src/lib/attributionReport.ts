@@ -7,6 +7,7 @@
 
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { netByCustomer } from "@/lib/stripeRevenue";
+import { isOwnEmail } from "@/lib/config";
 import type { Attribution } from "@/lib/attribution";
 
 /** Accounts created before this have no recorded source */
@@ -42,7 +43,7 @@ export async function sourceReport(excludeEmail: string): Promise<{ rows: Source
 
   const rows = new Map<string, SourceRow>();
   for (const u of users) {
-    if (u.email?.toLowerCase() === excludeEmail.toLowerCase()) continue;
+    if (u.email?.toLowerCase() === excludeEmail.toLowerCase() || isOwnEmail(u.email)) continue;
     const a = u.app_metadata?.attribution as Attribution | undefined;
     const src = a ?? { source: Date.parse(u.created_at) < started ? "(before tracking)" : "direct", medium: null, campaign: null };
     const key = [src.source, src.medium ?? "", src.campaign ?? ""].join("|");

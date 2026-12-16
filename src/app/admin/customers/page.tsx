@@ -47,8 +47,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const adminId = report.customers.find((c) => c.isAdmin)?.id;
-  const journey = await journeyReport(30, adminId ? [adminId] : []).catch(() => null);
+  const ownIds = report.customers.filter((c) => c.isAdmin).map((c) => c.id);
+  const journey = await journeyReport(30, ownIds).catch(() => null);
   const people = report.customers.filter((c) => !c.isAdmin);
   const filter = FILTERS.find((f) => f.key === show) ?? FILTERS[0];
   const needle = q.trim().toLowerCase();

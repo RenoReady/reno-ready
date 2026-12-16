@@ -4,7 +4,7 @@
  */
 
 import { ImageIcon, ThumbsDown, ThumbsUp } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
+import { ownAccountIds } from "@/lib/ownAccounts";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { STOPPED_LABEL, errorText, feedbackReport, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type FeedbackReport, type RenderHealth } from "@/lib/adminData";
 import { fetchEvents } from "@/lib/funnel";
@@ -24,8 +24,8 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
   const view = sp.view === "signed-out" ? "signed-out" : "signed-in";
 
   const svc = createSupabaseServiceRoleClient();
-  const { data: admin } = await svc.from("profiles").select("id").ilike("email", ADMIN_EMAIL).maybeSingle();
-  const exclude = admin?.id ? [admin.id as string] : [];
+  const ownIds = await ownAccountIds();
+  const exclude = ownIds;
   const since = isoDaysAgo(days);
 
   const [events, designs, signedOut, insights] = await Promise.all([

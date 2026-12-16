@@ -12,7 +12,7 @@
  */
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
+import { ADMIN_EMAIL, CONTACT_EMAIL, isOwnEmail } from "@/lib/config";
 import { fetchEvents, groupPeople, stopReasons, type FunnelEvent, type Person } from "@/lib/funnel";
 import { moneySnapshot, periodRevenue } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
@@ -175,8 +175,7 @@ export async function sendPeriodReport(kinds: PeriodKind[], now = Date.now()): P
       users.push(...data.users);
       if (data.users.length < 200) break;
     }
-    const adminId = users.find((u) => u.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase())?.id;
-    const exclude = adminId ? [adminId] : [];
+    const exclude = users.filter((u) => isOwnEmail(u.email)).map((u) => u.id);
     const events = await fetchEvents(new Date(earliest).toISOString(), 200_000);
     const m = await moneySnapshot(ADMIN_EMAIL, now);
     const money = "error" in m ? null : { active: m.active, mrr: m.mrr };

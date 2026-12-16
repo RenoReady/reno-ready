@@ -17,7 +17,7 @@
 import type Stripe from "stripe";
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
+import { isOwnEmail, CONTACT_EMAIL } from "@/lib/config";
 import { FOUNDER_OFFER, PLAN_CARDS, PRO_PRICING, hasActivePlan, isPlanKey, type PlanKey } from "@/lib/plans";
 import { founderStatus } from "@/lib/founder";
 import { remindersOn, unsubscribeUrl } from "@/lib/reminders";
@@ -104,7 +104,7 @@ export async function sendCheckoutNudge(session: Stripe.Checkout.Session): Promi
     const { data } = await svc.auth.admin.getUserById(userId);
     const user = data.user;
     if (!user?.email) return "no email";
-    if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return "admin";
+    if (isOwnEmail(user.email)) return "admin";
     if (!remindersOn(user)) return "unsubscribed";
 
     const meta = user.app_metadata ?? {};

@@ -16,7 +16,7 @@
  */
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL } from "@/lib/config";
+import { isOwnEmail, CONTACT_EMAIL } from "@/lib/config";
 import { EMAIL_OFFERS, PRO_PRICING } from "@/lib/plans";
 import { offerStatus } from "@/lib/founder";
 import { remindersOn, unsubscribeUrl } from "@/lib/reminders";
@@ -107,7 +107,7 @@ export async function runPassEndingEmails({ dryRun = false, now = Date.now() } =
       const { data } = await svc.auth.admin.getUserById(row.id as string);
       const user = data.user;
       if (!user?.email) { skip("no email"); continue; }
-      if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) { skip("admin"); continue; }
+      if (isOwnEmail(user.email)) { skip("admin"); continue; }
       if (!remindersOn(user)) { skip("unsubscribed"); continue; }
       const meta = user.app_metadata ?? {};
       const expires = row.subscription_expires_at as string;

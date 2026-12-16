@@ -20,7 +20,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { Resend } from "resend";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, RESEND_FROM } from "@/lib/config";
+import { isOwnEmail, RESEND_FROM } from "@/lib/config";
 import { draftOwners, listDrafts, markDraftReminded, draftImageLink, type DraftSummary } from "@/lib/draftStore";
 import { listLeadsFor } from "@/lib/leadStore";
 import { formatAUD } from "@/lib/utils";
@@ -127,7 +127,7 @@ export async function runDraftReminders({ dryRun = false, now = Date.now() } = {
     const { data } = await svc.auth.admin.getUserById(userId);
     const user = data.user;
     if (!user?.email) { skip("no email"); continue; }
-    if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) { skip("admin"); continue; }   // the owner's test designs
+    if (isOwnEmail(user.email)) { skip("admin"); continue; }   // the owner's test designs
     if (!remindersOn(user)) { skip("unsubscribed"); continue; }
     const last = (user.app_metadata?.reminders as { lastSentAt?: string } | undefined)?.lastSentAt;
     if (last && now - Date.parse(last) < PER_PERSON_GAP) { skip("emailed this week"); continue; }

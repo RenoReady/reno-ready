@@ -4,7 +4,7 @@
  */
 
 import { FileText, Mail, MapPin, Phone } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
+import { isOwnEmail } from "@/lib/config";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { errorText, requireAdmin } from "@/lib/adminData";
 import { listLeads, listPartners, type LeadWithLinks, type Partner } from "@/lib/leadStore";
@@ -21,11 +21,11 @@ export default async function LeadsPage() {
   const svc = createSupabaseServiceRoleClient();
   const { data: profs } = await svc.from("profiles").select("id, email").limit(10_000);
   const emailById = new Map((profs ?? []).map((p) => [p.id as string, (p.email as string | null) ?? "—"]));
-  const adminId = (profs ?? []).find((p) => (p.email as string | null)?.toLowerCase() === ADMIN_EMAIL.toLowerCase())?.id as string | undefined;
+  const ownIds = (profs ?? []).filter((p) => isOwnEmail(p.email as string | null)).map((p) => p.id as string);
 
   const [leads, shares, waitlist, partners] = await Promise.all([
     listLeads().then((l) => ({ leads: l })).catch((e: unknown) => ({ error: errorText(e, "Couldn't load leads") })),
-    shareActivity(adminId ? [adminId] : []).catch((e: unknown): { error: string } => ({ error: errorText(e, "Couldn't load project pages") })),
+    shareActivity(ownIds).catch((e: unknown): { error: string } => ({ error: errorText(e, "Couldn't load project pages") })),
     Promise.resolve(svc.from("email_leads").select("email, source, created_at").like("source", "waitlist_%").order("created_at", { ascending: false }).limit(100))
       .then(({ data, error }) => (error ? { error: error.message as string | null, rows: [] as { email: string; source: string; created_at: string }[] } : { error: null, rows: (data ?? []) as { email: string; source: string; created_at: string }[] })),
     listPartners().catch((): Partner[] => []),

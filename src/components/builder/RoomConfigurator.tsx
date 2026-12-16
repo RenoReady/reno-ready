@@ -1586,7 +1586,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   }, [setDesignStyle, setTapware]);
 
   /** The "What's next?" choice after a sample result */
-  const chooseNext = useCallback(async (next: SampleNext) => {
+  const chooseNext = useCallback(async (next: SampleNext, effortFor?: Effort) => {
     const st = useBuilderStore.getState();
     const style = (isDesignStyle(st.designStyle) ? st.designStyle : null) as DesignStyleId | null;
     track("sample_next", { room: st.roomType, detail: next });
@@ -1605,7 +1605,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
       return;
     }
     carrySamplePicks(style, sampleTap);
-    chooseEffort(next === "cost" ? "guided" : "detailed");
+    chooseEffort(effortFor ?? (next === "cost" ? "guided" : "detailed"));
     setEntry({ kind: next, sampleId, style, tap: sampleTap });
     tryOwnPhoto();
     goTo("upload");
@@ -2504,8 +2504,9 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 {shownEffort === "quick" && !sampleIsExample && (
                   <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
                     <p><span className="font-bold text-charcoal">That&apos;s all you need.</span> The style picks the tiles and fittings for you.</p>
-                    <button type="button" onClick={() => chooseEffort("guided")} className="self-start text-sm font-semibold text-terracotta underline underline-offset-2">
-                      Want to choose your tiles and fittings too?
+                    <button type="button" onClick={() => chooseEffort("guided")}
+                      className="mt-1.5 flex items-center justify-center gap-2 rounded-xl border-2 border-terracotta/40 bg-white px-4 py-2.5 text-sm font-bold text-terracotta transition-colors hover:bg-terracotta/5">
+                      <Layers size={15} /> Choose my own floor and wall tiles <span className="font-normal text-charcoal/45">(optional)</span>
                     </button>
                   </div>
                 )}
@@ -3066,11 +3067,24 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
         {stage === "estimate" && (
           <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5 sm:gap-6 items-start">
             <div ref={canvasRef} className="flex flex-col gap-4 min-w-0 scroll-mt-28">
-              {/* A sample's result: one line saying what's next (the "What's next?" panel does the rest) */}
+              {/* A sample's result: the next rung, right away (the "What's next?" panel comes later for anyone still here) */}
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
-                <p className="rounded-2xl bg-terracotta/5 px-4 py-2.5 text-sm text-charcoal/70">
-                  <span className="font-bold text-charcoal">That&apos;s a sample.</span> Your own {roomName.toLowerCase()} takes about 30 seconds: same look, your room.
-                </p>
+                <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-4">
+                  <div>
+                    <p className="text-base font-bold text-charcoal">That&apos;s the quick version ✨ Want it made for you?</p>
+                    <p className="mt-0.5 text-sm text-charcoal/65">Use a photo of your {roomName.toLowerCase()}, pick your own floor and wall tiles, and get a cost estimate.</p>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button type="button" onClick={() => void chooseNext("upload", "guided")}
+                      className="flex items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-3 text-sm font-bold text-white shadow-warm-sm transition-colors hover:bg-terracotta-600">
+                      <Camera size={16} /> Use my {roomName.toLowerCase()}
+                    </button>
+                    <button type="button" onClick={() => { track("sample_next", { room: roomType, detail: "another sample" }); tryOwnPhoto(); goTo("upload"); }}
+                      className="flex items-center justify-center rounded-xl border-2 border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-charcoal/75 transition-colors hover:border-terracotta/40">
+                      Try a sample more like mine
+                    </button>
+                  </div>
+                </div>
               )}
               {/* The sample's ready-made result: send them to their own photo */}
               {exampleShown && !sampleId && viewportState === "ready" && !isGenerating && (

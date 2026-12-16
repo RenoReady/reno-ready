@@ -15,7 +15,7 @@ import type { BuilderSelections } from "./types";
 import type { ProjectBrief } from "./projectBrief";
 import type { RoomType, KitchenSelections, BedroomSelections } from "./roomTypes";
 import { calcBriefCostItems, needsAsbestosCheck } from "./projectBrief";
-import { buildItemisedCosts, VANITY_OPTIONS, TAPWARE_OPTIONS, FLOOR_FORMATS, surfaceLabel, bathroomWallLabel } from "./types";
+import { buildItemisedCosts, VANITY_OPTIONS, TAPWARE_OPTIONS, FLOOR_FORMATS, surfaceLabel, bathroomWallLabel, withTileHeight } from "./types";
 import { DESIGN_STYLES, isDesignStyle } from "./designStyles";
 import {
   calcKitchenCost, calcBedroomCost,
@@ -298,7 +298,7 @@ function buildMatRows(
   const tapwareLabel = sel.tapware ? (TAPWARE_OPTIONS.find((t) => t.id === sel.tapware)?.label ?? sel.tapware) : "Not selected";
   const rows: MatRow[] = [
     { label: "Floor",         value: selectionText(surfaceLabel(FLOOR_FORMATS.find((f) => f.id === sel.floorFormat), sel.floorTile, sel.customFloorColor), isKept(sel.keepExisting, "floor")) },
-    { label: "Walls",         value: selectionText(bathroomWallLabel(sel.wallFormat, sel.wallTile, sel.customWallColor, sel.wallPaintColor), isKept(sel.keepExisting, "walls")) },
+    { label: "Walls",         value: selectionText(withTileHeight(bathroomWallLabel(sel.wallFormat, sel.wallTile, sel.customWallColor, sel.wallPaintColor), sel.wallFormat, sel.wallTileHeight), isKept(sel.keepExisting, "walls")) },
     { label: "Vanity Type",   value: vanityLabel },
     { label: "Tapware Finish",value: tapwareLabel },
     ...styleRows(sel.designStyle),
@@ -331,7 +331,7 @@ function buildCostItems(
   }
   // Bathroom
   return buildItemisedCosts(sel.floorTile, sel.wallTile, sel.vanity, sel.tapware, sel.structuralChanges, 0, sel.bathroomSize, sel.customLength, sel.customWidth, sel.lightingOption,
-    { floorFormat: sel.floorFormat, wallFormat: sel.wallFormat, wallPaintFinish: sel.wallPaintFinish, wallPaintColor: sel.wallPaintColor, designStyle: sel.designStyle });
+    { floorFormat: sel.floorFormat, wallFormat: sel.wallFormat, wallPaintFinish: sel.wallPaintFinish, wallPaintColor: sel.wallPaintColor, wallTileHeight: sel.wallTileHeight, designStyle: sel.designStyle });
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────

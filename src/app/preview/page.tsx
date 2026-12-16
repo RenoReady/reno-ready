@@ -34,7 +34,7 @@ import {
   surfaceLabel,
   calcEstimatedCost,
   buildItemisedCosts,
-  bathroomWallLabel,
+  bathroomWallLabel, withTileHeight,
 } from "@/lib/types";
 import {
   calcBriefCostItems,
@@ -82,13 +82,14 @@ export default function PreviewPage() {
     wallFormat,
     wallPaintFinish,
     wallPaintColor,
+    wallTileHeight,
     designStyle,
     lightingOption,
     useCustomDimensions,
   } = useBuilderStore();
-  const surfaces = { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle };
+  const surfaces = { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle };
   const floorLabel = surfaceLabel(FLOOR_FORMATS.find((f) => f.id === floorFormat), floorTile, customFloorColor);
-  const wallLabel  = bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor);
+  const wallLabel  = withTileHeight(bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor), wallFormat, wallTileHeight);
 
   const hasImage = !!generatedImageUrl;
 

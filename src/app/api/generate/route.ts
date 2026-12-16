@@ -73,6 +73,8 @@ interface GenerateRequest {
     tileStyle?:         string | null;
     floorFormat?:       string | null;
     wallFormat?:        string | null;
+    /** "full" (floor to ceiling everywhere, the default) or "shower" (shower walls only) */
+    wallTileHeight?:    string | null;
     wallPaintFinish?:   string | null;
     wallPaintColor?:    string | null;
     designStyle?:       string | null;

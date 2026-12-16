@@ -165,6 +165,8 @@ export interface BuilderSelections {
   /** Wall colour for the painted areas above and around the tiles: finish, then a colour (hex) */
   wallPaintFinish:      WallPaintFinish | null;
   wallPaintColor:       string | null;
+  /** Where the wall tiles go (undefined in designs saved before 23 Dec 2026 = full) */
+  wallTileHeight?:      WallTileHeight | null;
   /** Overall look for the AI — never selects finishes */
   designStyle:          import("./designStyles").DesignStyleId | null;
   structuralChanges:    StructuralChanges;
@@ -614,7 +616,24 @@ export interface BathroomSurfaces {
   wallPaintFinish?: WallPaintFinish | string | null;
   wallPaintColor?:  string | null;
   designStyle?: DesignStyleId | string | null;
+  /** Where the wall tiles go: "full" floor to ceiling everywhere (the default), or the shower only */
+  wallTileHeight?: WallTileHeight | null;
 }
+
+/** Where the wall tiles go */
+export type WallTileHeight = "full" | "shower";
+export const WALL_TILE_HEIGHTS: { id: WallTileHeight; label: string; sub: string }[] = [
+  { id: "full",   label: "Floor to ceiling everywhere", sub: "Every wall tiled" },
+  { id: "shower", label: "Shower only",                 sub: "Other walls painted" },
+];
+/** "Matt white finger tiles" → "Matt white finger tiles, shower only" (or ", floor to ceiling") for briefs and reports */
+export function withTileHeight(label: string | null, wallFormat: WallFormat | string | null | undefined, height: WallTileHeight | string | null | undefined): string | null {
+  if (!label || wallFormat === KEEP_WALLS_PAINT) return label;
+  return `${label}, ${height === "shower" ? "shower only" : "floor to ceiling"}`;
+}
+/** Tiling just the shower is roughly half the wall tiles and labour */
+const SHOWER_ONLY_WALLS = 0.5;
+const wallShare = (s: BathroomSurfaces) => (s.wallTileHeight === "shower" && s.wallFormat !== KEEP_WALLS_PAINT ? SHOWER_ONLY_WALLS : 1);
 
 /** Floor supply + lay before size scaling: the format's cost plus the tone's small premium */
 function floorCost(tone: TileOption | null, format: FloorFormat | null | undefined): number {
@@ -690,7 +709,7 @@ export function calcEstimatedCost(
   vanity = fill.vanity; tapware = fill.tapware; lightingOption = fill.lighting;
   let materials = 0;
   const floor = floorCost(floorTile, surfaces.floorFormat) || (fill.styled ? STYLE_FLOOR_COST : 0);
-  const wall = wallCost(wallTile, surfaces.wallFormat) || (fill.styled ? STYLE_WALL_COST : 0);
+  const wall = (wallCost(wallTile, surfaces.wallFormat) || (fill.styled ? STYLE_WALL_COST : 0)) * wallShare(surfaces);
   const paint = findPaintFinish(surfaces.wallPaintFinish)?.cost ?? 0;
   if (floor) materials += round(floor * scale);
   if (wall)  materials += round(wall  * scale);
@@ -762,9 +781,9 @@ export function buildItemisedCosts(
   const fill = styleFill(surfaces.designStyle, vanity, tapware, lightingOption);
   vanity = fill.vanity; tapware = fill.tapware; lightingOption = fill.lighting;
   const floor = floorCost(floorTile, surfaces.floorFormat) || (fill.styled ? STYLE_FLOOR_COST : 0);
-  const wall = wallCost(wallTile, surfaces.wallFormat) || (fill.styled ? STYLE_WALL_COST : 0);
+  const wall = (wallCost(wallTile, surfaces.wallFormat) || (fill.styled ? STYLE_WALL_COST : 0)) * wallShare(surfaces);
   if (floor) materialItems.push({ label: `Floor — ${surfaceLabel(floorFmt, floorTile) ?? (fill.styled ? "Tiles to suit your style" : "Tiles")}`, amount: round(floor * scale), detail: floorTile?.description ?? floorFmt?.sub });
-  if (wall)  materialItems.push({ label: `Walls — ${bathroomWallLabel(surfaces.wallFormat, wallTile, null, surfaces.wallPaintColor) ?? (fill.styled ? "Tiles to suit your style" : "Tiles")}`,  amount: round(wall * scale),  detail: wallTile?.description ?? wallFmt?.sub });
+  if (wall)  materialItems.push({ label: `Walls — ${bathroomWallLabel(surfaces.wallFormat, wallTile, null, surfaces.wallPaintColor) ?? (fill.styled ? "Tiles to suit your style" : "Tiles")}${wallShare(surfaces) < 1 ? " (shower only)" : ""}`,  amount: round(wall * scale),  detail: wallTile?.description ?? wallFmt?.sub });
   const paintFin = findPaintFinish(surfaces.wallPaintFinish);
   if (paintFin && paintFin.cost > 0) materialItems.push({ label: `Wall Colour — ${paintLabel(paintFin.id, surfaces.wallPaintColor)}`, amount: round(paintFin.cost * scale), detail: paintFin.sub });
   if (vanity) {

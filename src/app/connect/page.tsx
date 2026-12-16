@@ -37,7 +37,7 @@ import {
   surfaceLabel,
   calcEstimatedCost,
   buildItemisedCosts,
-  bathroomWallLabel,
+  bathroomWallLabel, withTileHeight,
 } from "@/lib/types";
 import { DESIGN_STYLES, isDesignStyle } from "@/lib/designStyles";
 import {
@@ -128,7 +128,7 @@ export default function ConnectPage() {
     customFloorColor, customWallColor,
     tileStyle,
     floorFormat, wallFormat, designStyle,
-    wallPaintFinish, wallPaintColor,
+    wallPaintFinish, wallPaintColor, wallTileHeight,
     vanity, tapware, budget,
     structuralChanges,
     customNote,
@@ -148,7 +148,7 @@ export default function ConnectPage() {
     ? TILE_STYLE_OPTIONS.find((s) => s.id === tileStyle)?.label ?? tileStyle
     : null;
   const floorLabel = surfaceLabel(FLOOR_FORMATS.find((f) => f.id === floorFormat), floorTile, customFloorColor);
-  const wallLabel  = bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor);
+  const wallLabel  = withTileHeight(bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor), wallFormat, wallTileHeight);
   const roomStyle  = roomType === "kitchen" ? kitchenSelections.designStyle : roomType === "bedroom" ? bedroomSelections.designStyle : designStyle;
   const styleRow   = isDesignStyle(roomStyle) ? [{ label: "Style", value: DESIGN_STYLES[roomStyle].name }] : [];
 
@@ -164,10 +164,10 @@ export default function ConnectPage() {
     }
     // Bathroom
     return {
-      estimatedCost: calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle }),
-      itemisedCosts: buildItemisedCosts(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle }),
+      estimatedCost: calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle }),
+      itemisedCosts: buildItemisedCosts(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle }),
     };
-  }, [roomType, kitchenSelections, bedroomSelections, floorTile, wallTile, vanity, tapware, structuralChanges, bathroomSize, customLength, customWidth, lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle]);
+  }, [roomType, kitchenSelections, bedroomSelections, floorTile, wallTile, vanity, tapware, structuralChanges, bathroomSize, customLength, customWidth, lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle]);
 
   // Build the raw AI prompt that would be (or was) sent to Gemini
   const aiPrompt = useMemo(() => buildGeminiPrompt({

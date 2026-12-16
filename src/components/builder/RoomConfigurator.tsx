@@ -16,7 +16,7 @@ import Button from "@/components/ui/Button";
 import { useBuilderStore, saveBuilderStateForAuth, restoreBuilderStateFromAuth, markResumePreviewAfterAuth, takeResumePreviewAfterAuth } from "@/lib/store";
 import {
   VANITY_OPTIONS, TAPWARE_OPTIONS,
-  FLOOR_FORMATS, WALL_FORMATS, SURFACE_TONES, PAINT_TONES, KEEP_WALLS_PAINT, surfaceSwatch, paintToneFor,
+  FLOOR_FORMATS, WALL_FORMATS, SURFACE_TONES, PAINT_TONES, KEEP_WALLS_PAINT, WALL_TILE_HEIGHTS, surfaceSwatch, paintToneFor,
   type FloorFormat, type WallFormat,
   LIGHTING_OPTIONS,
   COST_BREAKDOWN, BUDGET_MIN, BUDGET_MAX, BUDGET_STEP,
@@ -309,9 +309,9 @@ function EstimateAccuracyBadge() {
 function CostSummary({ onOpenBrief }: { onOpenBrief: () => void }) {
   const { budget, floorTile, wallTile, vanity, tapware, structuralChanges,
           bathroomSize, customLength, customWidth, projectBrief,
-          lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle } = useBuilderStore();
+          lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle } = useBuilderStore();
 
-  const estimated = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle });
+  const estimated = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle });
   const low  = Math.round(estimated * 0.88 / 500) * 500;
   const high = Math.round(estimated * 1.12 / 500) * 500;
 
@@ -1376,6 +1376,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     floorFormat,        setFloorFormat,
     wallFormat,         setWallFormat,
     wallPaintFinish,    wallPaintColor,     setWallPaint,
+    wallTileHeight,     setWallTileHeight,
     designStyle,        setDesignStyle,
     generatedImageUrl,
   } = useBuilderStore();
@@ -1936,6 +1937,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
             wallFormat:        store.wallFormat,
             wallPaintFinish:   store.wallPaintFinish,
             wallPaintColor:    store.wallPaintColor,
+            wallTileHeight:    store.wallTileHeight,
             designStyle:       store.designStyle,
             lightingOption:    store.lightingOption,
             structuralChanges: store.structuralChanges,
@@ -2275,7 +2277,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     const brief = projectBrief ? calcBriefTotal(projectBrief, roomType) : 0;
     if (roomType === "kitchen") return formatAUD(Math.round((calcKitchenCost(kitchenSelections).total + brief) / 500) * 500);
     if (roomType === "bedroom") return formatAUD(Math.round((calcBedroomCost(bedroomSelections).total + brief) / 500) * 500);
-    const est = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle });
+    const est = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle });
     if (!est && !brief) return formatAUD(0);
     const lo = Math.round((est * 0.88 + brief) / 500) * 500, hi = Math.round((est * 1.12 + brief) / 500) * 500;
     return lo === hi ? formatAUD(lo) : `${formatAUD(lo)}–${formatAUD(hi)}`;
@@ -2891,6 +2893,25 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                         },
                       }}
                     />
+                    {/* Where the tiles go: without it the AI sometimes tiled only the shower when people expected every wall */}
+                    {!isKept(keepExisting, "walls") && wallFormat !== KEEP_WALLS_PAINT && (
+                      <div className="mt-3">
+                        <p className="mb-1.5 text-xs font-bold text-charcoal/60">Where do the wall tiles go?</p>
+                        <div role="radiogroup" aria-label="Where the wall tiles go" className="grid grid-cols-2 gap-2">
+                          {WALL_TILE_HEIGHTS.map((h) => {
+                            const on = (wallTileHeight ?? "full") === h.id;
+                            return (
+                              <button key={h.id} type="button" role="radio" aria-checked={on} onClick={() => setWallTileHeight(h.id)}
+                                className={cn("flex flex-col items-start rounded-xl border-2 px-3 py-2 text-left transition-colors",
+                                  on ? "border-terracotta bg-terracotta/5" : "border-sand-200 bg-white/60 hover:border-terracotta/40")}>
+                                <span className={cn("text-xs font-bold", on ? "text-terracotta" : "text-charcoal")}>{h.label}</span>
+                                <span className="text-[11px] text-charcoal/50">{h.sub}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </SidebarSection>
 
                   {/* 5. Vanity */}

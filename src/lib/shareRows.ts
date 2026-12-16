@@ -6,7 +6,7 @@
 
 import { useBuilderStore } from "@/lib/store";
 import { isKept } from "@/lib/keepExisting";
-import { FLOOR_FORMATS, VANITY_OPTIONS, TAPWARE_OPTIONS, surfaceLabel, bathroomWallLabel } from "@/lib/types";
+import { FLOOR_FORMATS, VANITY_OPTIONS, TAPWARE_OPTIONS, surfaceLabel, bathroomWallLabel, withTileHeight } from "@/lib/types";
 import { cabinetryLabel, benchtopLabel, kitchenFloorLabel, kitchenWallLabel, bedroomFloorLabel, bedroomWallLabel } from "@/lib/roomTypes";
 import { DESIGN_STYLES, isDesignStyle } from "@/lib/designStyles";
 
@@ -45,7 +45,7 @@ export function designRows(s: DesignState): ShareRow[] {
   } else {
     rows.push(
       ["Floor",   surfaceLabel(FLOOR_FORMATS.find((f) => f.id === s.floorFormat), s.floorTile, s.customFloorColor), isKept(s.keepExisting, "floor")],
-      ["Walls",   bathroomWallLabel(s.wallFormat, s.wallTile, s.customWallColor, s.wallPaintColor), isKept(s.keepExisting, "walls")],
+      ["Walls",   withTileHeight(bathroomWallLabel(s.wallFormat, s.wallTile, s.customWallColor, s.wallPaintColor), s.wallFormat, s.wallTileHeight), isKept(s.keepExisting, "walls")],
       ["Vanity",  s.vanity ? VANITY_OPTIONS.find((v) => v.id === s.vanity)?.label ?? null : null],
       ["Tapware", s.tapware ? TAPWARE_OPTIONS.find((t) => t.id === s.tapware)?.label ?? null : null],
     );

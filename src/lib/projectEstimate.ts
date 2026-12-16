@@ -37,6 +37,7 @@ export function estimateFromSnapshot(roomType: RoomType, snap: Record<string, an
       floorFormat: snap.floorFormat ?? null, wallFormat: snap.wallFormat ?? null,
       wallPaintFinish: snap.wallPaintFinish ?? null, wallPaintColor: snap.wallPaintColor ?? null,
       designStyle: snap.designStyle ?? null,
+      wallTileHeight: snap.wallTileHeight === "shower" ? "shower" as const : "full" as const,
     };
     const args = [
       snap.floorTile ?? null, snap.wallTile ?? null, snap.vanity ?? null, snap.tapware ?? null,

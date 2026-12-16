@@ -58,6 +58,8 @@ interface PromptInput {
     /** Floor / wall Step A formats */
     floorFormat?:       string | null;
     wallFormat?:        string | null;
+    /** "full" (floor to ceiling everywhere, the default) or "shower" (shower walls only) */
+    wallTileHeight?:    string | null;
     /** Wall colour for the painted areas: finish id + hex colour */
     wallPaintFinish?:   string | null;
     wallPaintColor?:    string | null;
@@ -133,6 +135,9 @@ function buildRoomPrompt(req: PromptInput): string {
     return c ? `${t ? `${t.name.toLowerCase()} (exact colour ${c})` : `the exact colour ${c}`}` : "a soft warm white";
   })();
   const paintDesc = keepWallsPaint ? null : paintPrompt(selections.wallPaintFinish, selections.wallPaintColor);
+  // Where the wall tiles go: floor to ceiling on every wall (default), or just the shower
+  const showerOnly = selections.wallTileHeight === "shower";
+  const otherWalls = paintDesc ?? freshPaint;
 
   // ── No-photo mode: simpler prompt, no spatial constraints needed ──
   const isPhotoMode = !!req.imageBase64;
@@ -190,8 +195,10 @@ function buildRoomPrompt(req: PromptInput): string {
     keep("floor")   ? keepLine("Floor surface", "floor tiles")  : `Floor surface: Re-texture the existing floor with ${floorDesc}.`,
     keep("walls")   ? keepLine("Wall surface", "wall tiles")
       : keepWallsPaint ? `Wall surface: KEEP the existing wall tiles exactly as they appear in the reference photo (same tiles, layout and colour). Repaint every painted, untiled wall area in ${freshPaint} with a crisp low-sheen finish.`
-      : `Wall surface: Re-texture the existing wall surfaces with ${wallDesc}.`,
-    ...(paintDesc ? [`Painted wall areas: any wall area that is not tiled (for example above the tile line) gets ${paintDesc}.`] : []),
+      : showerOnly
+        ? `Wall surface: Tile the shower walls only, from floor to ceiling, with ${wallDesc}. Every other wall is NOT tiled: paint it in ${otherWalls}, with a neat tiled skirting where it meets the floor.`
+        : `Wall surface: Tile EVERY wall in the room from floor to ceiling with ${wallDesc}, all the way around (not just the shower or a half-height band). No painted wall areas.`,
+    ...(paintDesc && (keep("walls") || keepWallsPaint) ? [`Painted wall areas: any wall area that is not tiled (for example above the tile line) gets ${paintDesc}.`] : []),
     !selections.tapware
       ? (styleFin ? `Tapware finish: Replace visible tapware with ${styleFin.tapware} fittings that suit the style.` : keepLine("Tapware finish", "tapware"))
       : `Tapware finish: Replace visible tapware with ${tapwareFmt} finish fittings.`,
@@ -228,8 +235,9 @@ function buildRoomPrompt(req: PromptInput): string {
     keep("floor")   ? keepLine("Floor surface", "floor tiles") : `Floor surface: ${floorDesc}.`,
     keep("walls")   ? keepLine("Wall surface", "wall tiles")
       : keepWallsPaint ? `Wall surface: simple plain wall tiles in the shower only, with every other wall freshly painted in ${freshPaint}.`
-      : `Wall surface: ${wallDesc}.`,
-    ...(paintDesc ? [`Painted wall areas: tile the wet zones and paint the remaining wall area above the tiles with ${paintDesc}.`] : []),
+      : showerOnly
+        ? `Wall surface: ${wallDesc} on the shower walls only, floor to ceiling; every other wall painted in ${otherWalls}.`
+        : `Wall surface: ${wallDesc} on every wall, floor to ceiling, all the way around the room.`,
     selections.tapware ? `Tapware: ${tapwareFmt} finish throughout.` : "Tapware: a simple finish that suits the overall look.",
     selections.vanity  ? `Vanity: ${vanityStyle}.`                  : "Vanity: a simple vanity that suits the overall look.",
     "Style: High-end architectural photography, natural Australian daylight, clean staging.",

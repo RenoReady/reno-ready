@@ -407,15 +407,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Who's behind it, just before the price */}
-      <section className="px-6 pt-20 sm:pt-24">
-        <FounderNote />
-      </section>
-
       {/* ══════════════════════════════════════════════════════════
           PRICING
       ══════════════════════════════════════════════════════════ */}
-      <section id="pricing" className="pt-16 pb-24 px-6">
+      <section id="pricing" className="py-24 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10">
             <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Simple, Transparent Pricing</p>
@@ -482,6 +477,11 @@ export default function LandingPage() {
             Or start with your <Link href={`${ROOM_PAGES.kitchen.path}#configurator`} className="underline underline-offset-2 hover:text-white/70">kitchen</Link> or <Link href={`${ROOM_PAGES.bedroom.path}#configurator`} className="underline underline-offset-2 hover:text-white/70">bedroom</Link>.
           </p>
         </div>
+      </section>
+
+      {/* Who's behind it: the very end of the page */}
+      <section className="px-6 py-16 sm:py-20">
+        <FounderNote />
       </section>
     </div>
   );

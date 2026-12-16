@@ -1497,6 +1497,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   useEffect(() => {
     if (userStatus.userId && storeImage && takePartnerAfterAuth()) setPartnerShare(true);
   }, [userStatus.userId, storeImage]);
+  // they've tapped a style themselves (the step-2 guidance moves on from "pick a look")
+  const [stylePicked, setStylePicked] = useState(false);
   // Which upgrade pop-up is open (null = none)
   const [paywall,            setPaywall]            = useState<PaywallReason | null>(null);
   // closed the paywall after running out of free renders/edits: ask what stopped them
@@ -1813,6 +1815,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     const st = useBuilderStore.getState();
     const style = isDesignStyle(id) ? id : null;
     if (style) track("style", { room: st.roomType, detail: style });
+    setStylePicked(true);
     if (st.roomType === "kitchen") { setKitchenSelections({ designStyle: st.kitchenSelections.designStyle === style ? null : style }); return; }
     if (st.roomType === "bedroom") { setBedroomSelections({ designStyle: st.bedroomSelections.designStyle === style ? null : style }); return; }
     setDesignStyle(st.designStyle === style ? null : style);
@@ -2464,10 +2467,12 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                   </div>
                 )}
                 {!sampleIsExample && !skipEffort && <EffortPicker value={effort} onChange={chooseEffort} />}
-                {shownEffort && !hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
-                  <p className="mb-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
-                    <span className="font-bold">Ready to go</span> with {DESIGN_STYLES[DEFAULT_STYLE].name}.
-                    Change anything you like, or hit <span className="font-bold">Generate</span> now.
+                {/* Step-by-step guidance: say what they've done and the one next thing */}
+                {shownEffort && !hasPreview && !sampleIsExample && (
+                  <p className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-900">
+                    {stylePicked && activeStyle && isDesignStyle(activeStyle)
+                      ? <><span className="font-bold">Great choice.</span> One tap on <span className="font-bold">Generate</span> to see your {roomName.toLowerCase()} in {DESIGN_STYLES[activeStyle].name}.</>
+                      : <><span className="font-bold">Nice photo!</span> Now pick a look below{activeStyle && isDesignStyle(activeStyle) ? <>, or tap <span className="font-bold">Generate</span> to see it in {DESIGN_STYLES[activeStyle].name}</> : null}.</>}
                   </p>
                 )}
                 {shownEffort && roomType === "bathroom" && (
@@ -2496,7 +2501,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 )}
                 {shownEffort === "quick" && !sampleIsExample && (
                   <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
-                    <p><span className="font-bold text-charcoal">That&apos;s all you need.</span> Tap <span className="font-bold">Generate</span> to see your {roomName.toLowerCase()} in this style.</p>
+                    <p><span className="font-bold text-charcoal">That&apos;s all you need.</span> The style picks the tiles and fittings for you.</p>
                     <button type="button" onClick={() => chooseEffort("guided")} className="self-start text-sm font-semibold text-terracotta underline underline-offset-2">
                       Want to choose your tiles and fittings too?
                     </button>
@@ -3059,6 +3064,12 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
         {stage === "estimate" && (
           <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5 sm:gap-6 items-start">
             <div ref={canvasRef} className="flex flex-col gap-4 min-w-0 scroll-mt-28">
+              {/* A sample's result: one line saying what's next (the "What's next?" panel does the rest) */}
+              {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
+                <p className="rounded-2xl bg-terracotta/5 px-4 py-2.5 text-sm text-charcoal/70">
+                  <span className="font-bold text-charcoal">That&apos;s a sample.</span> Your own {roomName.toLowerCase()} takes about 30 seconds: same look, your room.
+                </p>
+              )}
               {/* The sample's ready-made result: send them to their own photo */}
               {exampleShown && !sampleId && viewportState === "ready" && !isGenerating && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
@@ -3102,7 +3113,10 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
               {/* Happy already? Take them straight to the last step */}
               {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Get a free quote from a trusted local renovator." : "Love how it looks? Save it to your free account, then get a free quote from a local renovator."}</p>
+                  <p className="text-sm text-emerald-900">
+                    <span className="font-bold">Here&apos;s your new {roomName.toLowerCase()}! 🎉</span>{" "}
+                    {userStatus.userId ? "Love it? Get a free quote from a trusted local renovator, or show your partner below." : "Love it? Save it to your free account, show your partner or get a free quote."}
+                  </p>
                   <button
                     type="button"
                     onClick={happyWithLook}
@@ -3119,7 +3133,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 onZoneClick={handleZoneClick}
                 activeZone={activeZone}
                 isGenerating={isGenerating}
-                busyLabel={exampleLoading ? `Styling your ${roomName.toLowerCase()}…` : undefined}
+                busyLabel={exampleLoading ? `Styling your ${roomName.toLowerCase()}…` : `Styling your ${roomName.toLowerCase()}… about 20 seconds`}
                 viewportState={viewportState}
                 generateDescription={generateDescription}
                 generateError={generateError}

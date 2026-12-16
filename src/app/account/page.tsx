@@ -280,7 +280,7 @@ export default function AccountPage() {
         {justSaved && (
           <section className="flex flex-col gap-3 rounded-3xl border border-terracotta/25 bg-terracotta/5 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-base font-bold text-charcoal">{justSaved === "saved" ? "Saved to your account ✓" : "Signed in ✓"}</p>
+              <p className="text-base font-bold text-charcoal">{justSaved === "saved" ? "Saved! 🎉" : "Signed in ✓"}</p>
               <p className="text-sm text-charcoal/65">
                 {justSaved === "saved" ? "Your design is in Saved designs below. " : "We couldn't save the sample just now. "}
                 Next: get a cost estimate and a free quick quote by designing your own bathroom.

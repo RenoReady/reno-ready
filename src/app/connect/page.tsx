@@ -441,7 +441,7 @@ export default function ConnectPage() {
           </div>
           <div>
             <h1 className="text-4xl font-bold text-charcoal mb-3">
-              {hasGeneratedImage ? "Design Sent!" : "Selections Saved!"}
+              {hasGeneratedImage ? "Sent! 🎉" : "Selections saved! 🎉"}
             </h1>
             <p className="text-lg text-charcoal/60 leading-relaxed">
               Thanks, <strong className="text-charcoal">{form.name.split(" ")[0]}</strong>.

@@ -3,13 +3,14 @@
  * (their own preview, or a sample's result), to make the moment feel like a win.
  *
  * - Own-photo preview: every time (it's rare and it's the big moment).
+ * - Quote request sent: every time.
  * - Sample result: the first one this visit only, so trying styles doesn't rain confetti.
  * - Skipped for people who've asked their device for reduced motion. Never throws.
  */
 
 const COLOURS = ["#D27D5E", "#E9A88E", "#2C3E50", "#F4C95D", "#FFFFFF", "#8FB9A8"];
 
-export async function celebrate(kind: "preview" | "sample"): Promise<void> {
+export async function celebrate(kind: "preview" | "sample" | "sent"): Promise<void> {
   if (typeof window === "undefined") return;
   try {
     if (kind === "sample") {

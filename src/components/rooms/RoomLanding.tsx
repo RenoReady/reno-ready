@@ -9,7 +9,6 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Bath, BedDouble, CheckCircle2, ChefHat } from "lucide-react";
 import HeroVideo from "@/components/ui/HeroVideo";
-import FounderNote from "@/components/ui/FounderNote";
 import RoomConfigurator from "@/components/builder/RoomConfigurator";
 import { ROOM_PAGES, type RoomPage } from "@/lib/roomPages";
 import type { RoomType } from "@/lib/roomTypes";
@@ -81,7 +80,6 @@ export default function RoomLanding({ room, fromAd = false }: { room: RoomType; 
         <section id="configurator" className="scroll-mt-24">
           <RoomConfigurator room={room} embedded fromAd />
         </section>
-        <section className="px-4 pb-12 pt-2 sm:px-6"><FounderNote /></section>
       </div>
     );
   }
@@ -145,7 +143,6 @@ export default function RoomLanding({ room, fromAd = false }: { room: RoomType; 
       <section id="configurator" className="scroll-mt-24 border-t border-sand-200">
         <RoomConfigurator room={room} embedded />
       </section>
-      <section className="px-4 pb-12 pt-2 sm:px-6"><FounderNote /></section>
     </div>
   );
 }

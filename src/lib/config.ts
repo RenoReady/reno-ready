@@ -20,12 +20,15 @@ export const ADMIN_EMAIL: string =
   process.env.ADMIN_EMAIL?.trim() || ADMIN_EMAIL_FALLBACK;
 
 /**
- * Braiden's own accounts: left out of every admin number, report and
- * reminder email, like the admin account. (Admin access stays ADMIN_EMAIL only.)
+ * Braiden's own accounts: the admin, plus any email containing "braidenboone"
+ * (his test accounts). Left out of every admin number, report and reminder
+ * email. Admin access stays ADMIN_EMAIL only.
  */
-export const OWN_TEST_EMAILS: readonly string[] = ["braidenboone7777@gmail.com"];
-export const OWN_EMAILS: readonly string[] = [ADMIN_EMAIL, ...OWN_TEST_EMAILS].map((e) => e.toLowerCase());
-export const isOwnEmail = (email: string | null | undefined): boolean => !!email && OWN_EMAILS.includes(email.trim().toLowerCase());
+export const OWN_EMAIL_MARK = "braidenboone";
+export const isOwnEmail = (email: string | null | undefined): boolean => {
+  const e = email?.trim().toLowerCase();
+  return !!e && (e === ADMIN_EMAIL.toLowerCase() || e.includes(OWN_EMAIL_MARK));
+};
 
 /** Where Resend lead-notification emails are delivered (defaults to ADMIN_EMAIL) */
 export const LEAD_NOTIFICATION_DESTINATION: string =

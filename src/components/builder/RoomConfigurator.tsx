@@ -49,6 +49,7 @@ import StyleLibrary from "@/components/ui/StyleLibrary";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
 import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
 import { clarityReached } from "@/lib/clarity";
+import { celebrate } from "@/lib/celebrate";
 import { pixel } from "@/lib/metaPixel";
 import { AddToHomeScreenPrompt } from "@/components/ui/AddToHomeScreen";
 import { StylePicker } from "@/components/builder/SurfacePicker";
@@ -1866,6 +1867,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
       setIsGenerating(false);
       setExampleLoading(false);
       setViewportState("ready");
+      void celebrate("sample");
       return;
     }
     setExampleShown(false);
@@ -2015,7 +2017,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
       if (!data.success) throw new Error(data.error ?? "Generation failed");
 
       keepPhoto();
-      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); clarityReached("got preview"); }
+      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); clarityReached("got preview"); setTimeout(() => void celebrate("preview"), 200); }
       setGeneratedImageUrl(data.imageUrl ?? null);
       setGenerateDescription(data.description ?? null);
       setGenerateError(null);

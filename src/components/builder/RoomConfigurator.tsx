@@ -3548,10 +3548,10 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
       {showAuthModal && (
         <AuthModal
-          {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same Google account to pick up where you left off.</> })}
-          {...(authForSampleSave && { title: "Save your design", message: <>Sign in with Google to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
-          {...(authForPartner && { title: "Show your partner", message: <>Sign in with Google to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
-          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in with Google to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
+          {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same account (or the same email address) to pick up where you left off.</> })}
+          {...(authForSampleSave && { title: "Save your design", message: <>Sign in to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
+          {...(authForPartner && { title: "Show your partner", message: <>Sign in to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
+          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
           returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
           onSuccess={() => {
             setShowAuthModal(false);

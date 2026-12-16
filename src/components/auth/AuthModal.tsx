@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * AuthModal — Google sign-in gate before AI generation.
+ * AuthModal — the sign-in pop-up.
  *
- * Uses Supabase Auth with Google OAuth.
+ * Two ways in (Supabase Auth): Google, or a 6-digit code by email (EmailCodeSignIn).
+ *   Normal browsers:            Google first (one tap), "Use my email instead" below.
+ *   Facebook / Instagram etc.:  Google blocks sign-in there, so the email code is
+ *                               the main option, with "open in Safari" for Google.
  * Requires in .env.local:
  *   NEXT_PUBLIC_SUPABASE_URL=...
  *   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
@@ -17,6 +20,7 @@ import { RETURN_COOKIE } from "@/lib/authReturn";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { chromeIntentUrl, inAppBrowser } from "@/lib/inAppBrowser";
+import EmailCodeSignIn from "@/components/auth/EmailCodeSignIn";
 
 // ── Supabase client (browser-side, cookie-backed for SSR) ────────
 function getSupabase() {
@@ -68,6 +72,10 @@ export default function AuthModal({ onSuccess, onClose, title, message, returnTo
   const inApp = useSyncExternalStore(noSubscribe, () => inAppBrowser(navigator.userAgent)?.app ?? null, () => null);
   const android = useSyncExternalStore(noSubscribe, () => /Android/i.test(navigator.userAgent), () => false);
   const [tryAnyway, setTryAnyway] = useState(false);
+  // normal browsers: the email option opens from a link under Google
+  const [useEmail, setUseEmail] = useState(false);
+  const [showGoogleHelp, setShowGoogleHelp] = useState(false);
+  const destination = () => (typeof window === "undefined" ? "/" : returnTo ?? returnPath());
   const [copied, setCopied] = useState(false);
 
   useEffect(() => { track("signin_shown", { detail: inApp ? `in-app: ${inApp}` : null }); }, [inApp]);
@@ -165,6 +173,13 @@ export default function AuthModal({ onSuccess, onClose, title, message, returnTo
         </div>
 
         {inApp && !tryAnyway ? (
+          <div className="flex flex-col gap-3">
+          <EmailCodeSignIn primary destination={destination()} onSignedIn={markAuthed} />
+          <p className="text-center text-xs text-charcoal/45">No password. We&apos;ll email you a 6-digit code.</p>
+          <button type="button" onClick={() => setShowGoogleHelp((v) => !v)} className="text-center text-xs font-semibold text-charcoal/50 underline underline-offset-2">
+            {showGoogleHelp ? "Hide" : "Prefer Google? It needs Safari or Chrome"}
+          </button>
+          {showGoogleHelp && (
           <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-4 text-sm text-charcoal">
             <p>
               <strong>You&apos;re in {inApp}&apos;s built-in browser.</strong>{" "}Google doesn&apos;t allow signing in here,
@@ -190,6 +205,8 @@ export default function AuthModal({ onSuccess, onClose, title, message, returnTo
             <button type="button" onClick={() => setTryAnyway(true)} className="text-xs text-charcoal/40 underline underline-offset-2">
               Try Google sign-in here anyway
             </button>
+          </div>
+          )}
           </div>
         ) : (
           <>
@@ -217,6 +234,16 @@ export default function AuthModal({ onSuccess, onClose, title, message, returnTo
             )}
             {loading ? "Redirecting to Google…" : "Continue with Google"}
           </button>
+          {useEmail ? (
+            <div className="-mt-2 flex flex-col gap-2">
+              <div className="flex items-center gap-3 text-xs text-charcoal/40"><span className="h-px flex-1 bg-sand-200" />or<span className="h-px flex-1 bg-sand-200" /></div>
+              <EmailCodeSignIn primary={false} destination={destination()} onSignedIn={markAuthed} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setUseEmail(true)} className="-mt-3 text-center text-sm font-semibold text-charcoal/55 underline underline-offset-2 hover:text-charcoal">
+              Use my email instead
+            </button>
+          )}
           </>
         )}
 

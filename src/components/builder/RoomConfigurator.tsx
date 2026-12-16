@@ -1229,6 +1229,8 @@ interface RoomConfiguratorProps {
   room?:     RoomType;
   /** Rendered below a landing-page hero, so the page title is an h2 */
   embedded?: boolean;
+  /** Came from a paid ad: skip "How much time do you want to spend?" and start on Quick */
+  fromAd?: boolean;
 }
 
 /**
@@ -1250,7 +1252,7 @@ async function readJson(res: Response): Promise<any> {
   }
 }
 
-export default function RoomConfigurator({ room, embedded = false }: RoomConfiguratorProps) {
+export default function RoomConfigurator({ room, embedded = false, fromAd = false }: RoomConfiguratorProps) {
   const router  = useRouter();
   // Top of the tool — each step change scrolls back here
   const topRef = useRef<HTMLDivElement>(null);
@@ -1469,7 +1471,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // for their own photo). Signed in, the sample is designed for real like any photo.
   const sampleIsExample = usingSample && !userStatus.loading && !userStatus.userId;
   // A signed-out sample shows a ready-made result for the style alone, so it's always a Quick look
-  const shownEffort: Effort | null = sampleIsExample ? "quick" : effort;
+  // Ad visitors give about 20 seconds: no effort question, straight to Quick ("Want to choose your tiles…?" still opens the rest)
+  const skipEffort = fromAd && !effort;
+  const shownEffort: Effort | null = sampleIsExample || skipEffort ? "quick" : effort;
   const showFinishes = shownEffort === "guided" || shownEffort === "detailed";
   const showScope = shownEffort === "detailed";
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
@@ -2459,7 +2463,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     </button>
                   </div>
                 )}
-                {!sampleIsExample && <EffortPicker value={effort} onChange={chooseEffort} />}
+                {!sampleIsExample && !skipEffort && <EffortPicker value={effort} onChange={chooseEffort} />}
                 {shownEffort && !hasPreview && !sampleIsExample && activeStyle === DEFAULT_STYLE && (
                   <p className="mb-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-sm text-emerald-900">
                     <span className="font-bold">Ready to go</span> with {DESIGN_STYLES[DEFAULT_STYLE].name}.

@@ -1,6 +1,7 @@
 "use client";
 
 import { clarityReached } from "@/lib/clarity";
+import { celebrate } from "@/lib/celebrate";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -423,6 +424,7 @@ export default function ConnectPage() {
       }
       setSubmitted(true);
       clarityReached(hasGeneratedImage ? "asked for a quote" : "saved selections");
+      if (hasGeneratedImage) setTimeout(() => void celebrate("sent"), 150);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unknown error";
       setServerError(msg);

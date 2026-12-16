@@ -5,6 +5,7 @@
  */
 
 import { pixel } from "@/lib/metaPixel";
+import { clarityForStep } from "@/lib/clarity";
 
 /** Journey steps that are also Meta Pixel events (for the Facebook / Instagram ads) */
 const PIXEL_EVENT: Partial<Record<ClientStep, string>> = { room: "ViewContent", photo: "CustomizeProduct", checkout: "InitiateCheckout" };
@@ -18,6 +19,7 @@ export function track(step: ClientStep, data: { room?: string | null; detail?: s
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
   } catch { /* storage blocked: send anyway */ }
+  clarityForStep(step, data);
   const px = PIXEL_EVENT[step];
   if (px) pixel(px, data.room ? { content_category: data.room } : undefined);
   if (step === "checkout") {

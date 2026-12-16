@@ -12,6 +12,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { clarityStart } from "@/lib/clarity";
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_ID?.trim() || "zbynehifhu";
 const PRIVATE = ["/admin", "/s/", "/account"];
@@ -35,6 +36,8 @@ export default function Clarity() {
     s.async = true;
     s.src = `https://www.clarity.ms/tag/${PROJECT_ID}`;
     document.head.appendChild(s);
+    // who this is (the random visitor id) and the steps tagged so far; queued until the script loads
+    clarityStart();
   }, [pathname]);
   return null;
 }

@@ -48,6 +48,7 @@ import HygieneAdvisoryModal from "@/components/ui/HygieneAdvisoryModal";
 import StyleLibrary from "@/components/ui/StyleLibrary";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
 import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
+import { clarityReached } from "@/lib/clarity";
 import { pixel } from "@/lib/metaPixel";
 import { AddToHomeScreenPrompt } from "@/components/ui/AddToHomeScreen";
 import { StylePicker } from "@/components/builder/SurfacePicker";
@@ -2007,7 +2008,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       if (!data.success) throw new Error(data.error ?? "Generation failed");
 
       keepPhoto();
-      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); }
+      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); clarityReached("got preview"); }
       setGeneratedImageUrl(data.imageUrl ?? null);
       setGenerateDescription(data.description ?? null);
       setGenerateError(null);

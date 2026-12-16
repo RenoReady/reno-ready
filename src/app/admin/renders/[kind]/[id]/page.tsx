@@ -19,6 +19,9 @@ import { DESIGN_STYLES, isDesignStyle } from "@/lib/designStyles";
 import { isOwnEmail } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { PageHeader, Panel, Pill, fmtDateTime } from "../../../ui";
+import CopyText from "../../../CopyText";
+
+const CLARITY_PROJECT = process.env.NEXT_PUBLIC_CLARITY_ID?.trim() || "zbynehifhu";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +137,9 @@ export default async function PreviewDetailPage({ params }: { params: Promise<{ 
     ...choiceRows(details.selections), ...choiceRows(details.kitchenSelections), ...choiceRows(details.bedroomSelections), ...choiceRows(details.projectBrief),
   ] : [];
   const roomName = p.room[0].toUpperCase() + p.room.slice(1);
+  // the random visitor id(s) Clarity knows them by (signed in, they may have used more than one device)
+  const visitorIds = [...new Set([...(p.visitorId ? [p.visitorId] : []), ...events.map((e) => e.visitor_id)])]
+    .filter((v) => /^[0-9a-f-]{36}$/i.test(v)).slice(0, 4);
 
   return (
     <>
@@ -177,6 +183,17 @@ export default async function PreviewDetailPage({ params }: { params: Promise<{ 
             : <p className="p-6 text-sm text-charcoal/50">The image has been deleted.</p>}
         </figure>
       </div>
+
+      <Panel title="Watch it in Clarity" note="Their visit as a recording (Clarity keeps recordings for 30 days; only visits since this update carry the ID)">
+        <div className="flex flex-col gap-2 text-sm text-charcoal/70">
+          <p>
+            Open <a href={`https://clarity.microsoft.com/projects/view/${CLARITY_PROJECT}/impressions`} target="_blank" rel="noopener noreferrer" className="font-bold text-terracotta hover:underline">Clarity recordings</a>,
+            {" "}choose <strong>Filters → User info → Custom user ID</strong>, and paste {visitorIds.length > 1 ? "one of these" : "this"}:
+          </p>
+          {visitorIds.length ? <div className="flex flex-wrap gap-2">{visitorIds.map((v) => <CopyText key={v} value={v} />)}</div>
+            : <p className="text-charcoal/45">No visitor ID recorded for this preview.</p>}
+        </div>
+      </Panel>
 
       <div className="grid gap-x-6 xl:grid-cols-2">
         <Panel title="What they chose" note={details ? "Exactly what was sent with this preview" : "Not kept for previews made before 23 Dec 2026: see their clicks for the style they picked"} flush>

@@ -1,5 +1,6 @@
 "use client";
 
+import { clarityReached } from "@/lib/clarity";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -421,6 +422,7 @@ export default function ConnectPage() {
         return;
       }
       setSubmitted(true);
+      clarityReached(hasGeneratedImage ? "asked for a quote" : "saved selections");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unknown error";
       setServerError(msg);

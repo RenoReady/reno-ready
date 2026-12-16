@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import TrackVisit from "@/components/layout/TrackVisit";
+import ErrorReporter from "@/components/layout/ErrorReporter";
 import Clarity from "@/components/layout/Clarity";
 import MetaPixel from "@/components/layout/MetaPixel";
 import Footer from "@/components/layout/Footer";
@@ -93,6 +94,7 @@ export default function RootLayout({
         <Header />
         <TrackVisit />
         <Clarity />
+        <ErrorReporter />
         <MetaPixel />
         {children}
         <Footer />

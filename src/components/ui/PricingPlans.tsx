@@ -138,7 +138,11 @@ function PassCard({ compact = false }: { compact?: boolean }) {
       <ul className="flex flex-col gap-2.5 flex-1">{pass.features.map((f) => <Feature key={f}>{f}</Feature>)}</ul>
       <div className="flex flex-col gap-1.5">
         <BuyButton plan="projectPass" variant="primary" label={<>{pass.cta} <ArrowRight size={15} /></>} className="py-3.5" />
-        <p className="text-center text-xs text-charcoal/50">{pass.note}</p>
+        {/* the risk reversal, where they decide: the same 7-day guarantee as the note, said plainly */}
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-emerald-700">
+          <ShieldCheck size={14} className="flex-shrink-0" /> Not happy? Full refund within 7 days, no questions asked.
+        </p>
+        <p className="text-center text-xs text-charcoal/50">One-time payment. Nothing renews.</p>
       </div>
     </div>
   );

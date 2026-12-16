@@ -79,7 +79,7 @@ export default function RoomLanding({ room, fromAd = false }: { room: RoomType; 
       <div className="bg-sand">
         <AdHero room={room} />
         <section id="configurator" className="scroll-mt-24">
-          <RoomConfigurator room={room} embedded />
+          <RoomConfigurator room={room} embedded fromAd />
         </section>
         <section className="px-4 pb-12 pt-2 sm:px-6"><FounderNote /></section>
       </div>

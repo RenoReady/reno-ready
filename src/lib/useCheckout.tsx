@@ -89,7 +89,7 @@ export function useCheckout(resumeFor?: PlanKey | PlanKey[], resumePromo?: strin
   const authModal = authFor && (
     <AuthModal
       title="Sign in to continue"
-      message={<>Sign in with Google so your <strong>{PLANS[authFor.plan].label}</strong> is saved to your account. You&apos;ll go straight to secure checkout after.</>}
+      message={<>Sign in so your <strong>{PLANS[authFor.plan].label}</strong> is saved to your account. You&apos;ll go straight to secure checkout after.</>}
       onSuccess={() => { setAuthFor(null); start(authFor.plan, authFor.promo); }}
       onClose={() => { setAuthFor(null); writePending(null); }}
     />

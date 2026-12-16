@@ -9,14 +9,14 @@ import {
   RotateCcw, Loader2, AlertCircle, ArrowRight, Zap,
   ShieldCheck, BarChart2, Wrench, MessageSquare, Download,
   ClipboardList, TriangleAlert, Lightbulb, ShoppingBag,
-  ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil, HardHat,
+  ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil, HardHat, Heart,
 } from "lucide-react";
 import AuthModal, { isAuthed, markAuthed } from "@/components/auth/AuthModal";
 import Button from "@/components/ui/Button";
 import { useBuilderStore, saveBuilderStateForAuth, restoreBuilderStateFromAuth, markResumePreviewAfterAuth, takeResumePreviewAfterAuth } from "@/lib/store";
 import {
   VANITY_OPTIONS, TAPWARE_OPTIONS,
-  FLOOR_FORMATS, WALL_FORMATS, SURFACE_TONES, PAINT_TONES, KEEP_WALLS_PAINT, surfaceSwatch, paintToneFor,
+  FLOOR_FORMATS, WALL_FORMATS, SURFACE_TONES, PAINT_TONES, KEEP_WALLS_PAINT, WALL_TILE_HEIGHTS, surfaceSwatch, paintToneFor,
   type FloorFormat, type WallFormat,
   LIGHTING_OPTIONS,
   COST_BREAKDOWN, BUDGET_MIN, BUDGET_MAX, BUDGET_STEP,
@@ -35,6 +35,7 @@ import { downloadImage, toJpeg } from "@/lib/watermark";
 import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeDraftModal";
 import ShareModal from "@/components/builder/ShareModal";
 import BuilderShareModal from "@/components/builder/BuilderShareModal";
+import PartnerShareModal from "@/components/builder/PartnerShareModal";
 import ProWelcome, { brandPromptDismissed } from "@/components/account/ProWelcome";
 import {
   useDraftAutosave, loadLocalDraft, isResumable, applyDraft, startNewDraft,
@@ -47,6 +48,7 @@ import HygieneAdvisoryModal from "@/components/ui/HygieneAdvisoryModal";
 import StyleLibrary from "@/components/ui/StyleLibrary";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
 import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
+import { clarityReached } from "@/lib/clarity";
 import { pixel } from "@/lib/metaPixel";
 import { AddToHomeScreenPrompt } from "@/components/ui/AddToHomeScreen";
 import { StylePicker } from "@/components/builder/SurfacePicker";
@@ -86,6 +88,11 @@ const TAP_FROM_SAMPLE: Record<SampleTap, TapwareFinish> = { silver: "chrome", bl
 const TAP_NAME: Record<SampleTap, string> = { silver: "silver", black: "black", gold: "gold" };
 /** "Love it: save it" carried through the Google sign-in (same tab) */
 const SAMPLE_NEXT_KEY = "rr_sample_next";
+/** "Show your partner" tapped while signed out: open it again once they're back from Google */
+const PARTNER_KEY = "rr_partner_after_auth";
+const markPartnerAfterAuth = () => { try { sessionStorage.setItem(PARTNER_KEY, "1"); } catch { /* storage blocked */ } };
+const clearPartnerAfterAuth = () => { try { sessionStorage.removeItem(PARTNER_KEY); } catch { /* storage blocked */ } };
+const takePartnerAfterAuth = () => { try { const v = sessionStorage.getItem(PARTNER_KEY); sessionStorage.removeItem(PARTNER_KEY); return !!v; } catch { return false; } };
 /** The sample's style and tapware, carried from the dashboard back into the tool */
 const CARRY_KEY = "rr_sample_carry";
 interface SampleNextSaved { path: string; sampleId: SampleId; style: DesignStyleId | null; tap: SampleTap }
@@ -303,9 +310,9 @@ function EstimateAccuracyBadge() {
 function CostSummary({ onOpenBrief }: { onOpenBrief: () => void }) {
   const { budget, floorTile, wallTile, vanity, tapware, structuralChanges,
           bathroomSize, customLength, customWidth, projectBrief,
-          lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle } = useBuilderStore();
+          lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle } = useBuilderStore();
 
-  const estimated = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle });
+  const estimated = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle });
   const low  = Math.round(estimated * 0.88 / 500) * 500;
   const high = Math.round(estimated * 1.12 / 500) * 500;
 
@@ -1272,6 +1279,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [shareOpen,  setShareOpen]  = useState(false);
   // "Share with my builder" (Project Pass and Pro)
   const [builderShare, setBuilderShare] = useState(false);
+  // "Show your partner" (free once signed in)
+  const [partnerShare, setPartnerShare] = useState(false);
+  const [authForPartner, setAuthForPartner] = useState(false);
 
   // The query string we arrived with. The effect below tidies the address bar,
   // so later effects read this instead of window.location.
@@ -1367,6 +1377,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     floorFormat,        setFloorFormat,
     wallFormat,         setWallFormat,
     wallPaintFinish,    wallPaintColor,     setWallPaint,
+    wallTileHeight,     setWallTileHeight,
     designStyle,        setDesignStyle,
     generatedImageUrl,
   } = useBuilderStore();
@@ -1469,6 +1480,19 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     setAuthForSave(true);
     setShowAuthModal(true);
   }, []);
+  /** "Show your partner": signed in, make the link; signed out, save the design and sign in first */
+  const showPartner = useCallback(() => {
+    if (userStatus.userId) { setPartnerShare(true); return; }
+    if (userStatus.loading) return;
+    markPartnerAfterAuth();
+    setAuthForPartner(true);
+    void askToSave(false);
+  }, [userStatus.userId, userStatus.loading, askToSave]);
+  // back from Google with their design restored: open it for them
+  const storeImage = useBuilderStore((s) => s.generatedImageUrl);
+  useEffect(() => {
+    if (userStatus.userId && storeImage && takePartnerAfterAuth()) setPartnerShare(true);
+  }, [userStatus.userId, storeImage]);
   // Which upgrade pop-up is open (null = none)
   const [paywall,            setPaywall]            = useState<PaywallReason | null>(null);
   // closed the paywall after running out of free renders/edits: ask what stopped them
@@ -1914,6 +1938,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
             wallFormat:        store.wallFormat,
             wallPaintFinish:   store.wallPaintFinish,
             wallPaintColor:    store.wallPaintColor,
+            wallTileHeight:    store.wallTileHeight,
             designStyle:       store.designStyle,
             lightingOption:    store.lightingOption,
             structuralChanges: store.structuralChanges,
@@ -1983,7 +2008,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       if (!data.success) throw new Error(data.error ?? "Generation failed");
 
       keepPhoto();
-      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); }
+      if (data.imageUrl) { pixel("Lead", { content_category: useBuilderStore.getState().roomType }); setGotPreview(true); clarityReached("got preview"); }
       setGeneratedImageUrl(data.imageUrl ?? null);
       setGenerateDescription(data.description ?? null);
       setGenerateError(null);
@@ -2253,7 +2278,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     const brief = projectBrief ? calcBriefTotal(projectBrief, roomType) : 0;
     if (roomType === "kitchen") return formatAUD(Math.round((calcKitchenCost(kitchenSelections).total + brief) / 500) * 500);
     if (roomType === "bedroom") return formatAUD(Math.round((calcBedroomCost(bedroomSelections).total + brief) / 500) * 500);
-    const est = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle });
+    const est = calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle });
     if (!est && !brief) return formatAUD(0);
     const lo = Math.round((est * 0.88 + brief) / 500) * 500, hi = Math.round((est * 1.12 + brief) / 500) * 500;
     return lo === hi ? formatAUD(lo) : `${formatAUD(lo)}–${formatAUD(hi)}`;
@@ -2869,6 +2894,25 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                         },
                       }}
                     />
+                    {/* Where the tiles go: without it the AI sometimes tiled only the shower when people expected every wall */}
+                    {!isKept(keepExisting, "walls") && wallFormat !== KEEP_WALLS_PAINT && (
+                      <div className="mt-3">
+                        <p className="mb-1.5 text-xs font-bold text-charcoal/60">Where do the wall tiles go?</p>
+                        <div role="radiogroup" aria-label="Where the wall tiles go" className="grid grid-cols-2 gap-2">
+                          {WALL_TILE_HEIGHTS.map((h) => {
+                            const on = (wallTileHeight ?? "full") === h.id;
+                            return (
+                              <button key={h.id} type="button" role="radio" aria-checked={on} onClick={() => setWallTileHeight(h.id)}
+                                className={cn("flex flex-col items-start rounded-xl border-2 px-3 py-2 text-left transition-colors",
+                                  on ? "border-terracotta bg-terracotta/5" : "border-sand-200 bg-white/60 hover:border-terracotta/40")}>
+                                <span className={cn("text-xs font-bold", on ? "text-terracotta" : "text-charcoal")}>{h.label}</span>
+                                <span className="text-[11px] text-charcoal/50">{h.sub}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </SidebarSection>
 
                   {/* 5. Vanity */}
@@ -3054,7 +3098,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               {/* Happy already? Take them straight to the last step */}
               {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Send it to a builder in one step." : "Love how it looks? Save it to your free account, then send it to a builder."}</p>
+                  <p className="text-sm font-semibold text-emerald-900">{userStatus.userId ? "Love how it looks? Get a free quote from a trusted local renovator." : "Love how it looks? Save it to your free account, then get a free quote from a local renovator."}</p>
                   <button
                     type="button"
                     onClick={happyWithLook}
@@ -3173,6 +3217,15 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                         <ArrowRight size={16} />
                       </button>
                     </div>
+
+                    {/* Free: most renos are a joint decision, so get the other person's yes */}
+                    {!exampleShown && !usingSample && (
+                    <button type="button" onClick={showPartner}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sand-200 bg-white py-3 text-sm font-bold text-charcoal/80 transition-all duration-200 hover:border-terracotta/40 hover:bg-terracotta/5 hover:text-terracotta">
+                      <Heart size={15} className="text-terracotta" /> Show your partner
+                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700">Free</span>
+                    </button>
+                    )}
 
                     {/* Project Pass and Pro: a project page to share with their builder */}
                     <button type="button" onClick={() => (hasProAccess(userStatus) ? setBuilderShare(true) : setPaywall("builder"))}
@@ -3413,7 +3466,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   )}
                 >
                   <MessageSquare size={18} />
-                  Send my brief to a builder
+                  Get a free quote from a local renovator
                   <ArrowRight size={16} />
                 </button>
               )}
@@ -3477,18 +3530,21 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         <AuthModal
           {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same Google account to pick up where you left off.</> })}
           {...(authForSampleSave && { title: "Save your design", message: <>Sign in with Google to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
-          {...(authForSave && { title: "Save your design", message: <>Sign in with Google to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
+          {...(authForPartner && { title: "Show your partner", message: <>Sign in with Google to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
+          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in with Google to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
           returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
           onSuccess={() => {
             setShowAuthModal(false);
             if (authForSampleSave || authToDashboard) { setAuthForSampleSave(false); setAuthToDashboard(false); router.push("/account"); return; }
+            if (authForPartner) { setAuthForPartner(false); clearPartnerAfterAuth(); setPartnerShare(true); }
             if (authForSave) setAuthForSave(false); else if (!authForDraft) executeGenerate();
           }}
-          onClose={() => { setShowAuthModal(false); setAuthForDraft(false); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } setAuthToDashboard(false); if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
+          onClose={() => { setShowAuthModal(false); setAuthForDraft(false); setAuthForPartner(false); clearPartnerAfterAuth(); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } setAuthToDashboard(false); if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
         />
       )}
 
       {brandPrompt === "open" && <ProWelcome onClose={() => setBrandPrompt(null)} />}
+      {partnerShare && <PartnerShareModal estimate={shownEstimate} onClose={() => setPartnerShare(false)} />}
       {builderShare && <BuilderShareModal estimate={shownEstimate} onClose={() => setBuilderShare(false)} />}
       {shareOpen && (
         <ShareModal estimate={shownEstimate} onClose={() => setShareOpen(false)}

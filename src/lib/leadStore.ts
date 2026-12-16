@@ -10,6 +10,7 @@
  *   <id>/report.pdf         the Pro Report built for the builder
  *   <id>/render.jpg         the AI render (thumbnail)
  *   owners/<user_id>/<id>   marker, when the sender was signed in
+ *   partners.json           builder partners leads are sent to (one per area)
  *
  * Ids start with a base-36 timestamp, so sorting by name newest-first works.
  */
@@ -45,6 +46,26 @@ export interface LeadRecord {
   emailed:    boolean;
   hasReport:  boolean;
   hasRender:  boolean;
+  /** The builder partner it was sent to from admin ("Send to builder") */
+  sentTo?:    { partnerId: string; business: string; email: string; at: string } | null;
+}
+
+/** A builder who gets the leads for their area (admin → Builder partners) */
+export interface Partner {
+  id:          string;
+  createdAt:   string;
+  business:    string;
+  contactName: string | null;
+  email:       string;
+  phone:       string | null;
+  /** Suburbs or regions they cover, as agreed, e.g. "Logan" */
+  areas:       string;
+  /** Which jobs they want */
+  jobs:        "bathrooms" | "kitchens" | "both" | "all";
+  /** Smallest job they'll quote, in dollars */
+  minJob:      number | null;
+  notes:       string | null;
+  active:      boolean;
 }
 
 export interface LeadWithLinks extends LeadRecord {
@@ -137,4 +158,63 @@ export async function listLeadsFor(userId: string): Promise<LeadWithLinks[]> {
   const ids = (data ?? []).map((f) => f.name).filter(isLeadId);
   const leads = (await Promise.all(ids.map(readLead))).filter((l): l is LeadRecord => !!l && l.userId === userId);
   return withLinks(leads.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+}
+
+// ── Builder partners ──────────────────────────────────────────────
+
+export async function listPartners(): Promise<Partner[]> {
+  return (await readStorageJson<Partner[]>(LEADS_BUCKET, "partners.json")) ?? [];
+}
+
+async function writePartners(list: Partner[]): Promise<void> {
+  const { error } = await (await bucket()).upload("partners.json", Buffer.from(JSON.stringify(list)), { contentType: "application/json", upsert: true, cacheControl: "0" });
+  if (error) throw new Error(error.message);
+}
+
+export async function addPartner(input: Omit<Partner, "id" | "createdAt" | "active">): Promise<Partner> {
+  const list = await listPartners();
+  const partner: Partner = { ...input, id: randomBytes(6).toString("base64url"), createdAt: new Date().toISOString(), active: true };
+  await writePartners([...list, partner]);
+  return partner;
+}
+
+export async function updatePartner(id: string, patch: Partial<Pick<Partner, "active">>): Promise<boolean> {
+  const list = await listPartners();
+  const i = list.findIndex((p) => p.id === id);
+  if (i < 0) return false;
+  list[i] = { ...list[i], ...patch };
+  await writePartners(list);
+  return true;
+}
+
+export async function removePartner(id: string): Promise<boolean> {
+  const list = await listPartners();
+  const next = list.filter((p) => p.id !== id);
+  if (next.length === list.length) return false;
+  await writePartners(next);
+  return true;
+}
+
+/** A lead with its files, for emailing it on to a builder */
+export async function leadWithFiles(id: string): Promise<{ lead: LeadRecord; render: Buffer | null; report: Buffer | null } | null> {
+  if (!isLeadId(id)) return null;
+  const lead = await readLead(id);
+  if (!lead) return null;
+  const store = await bucket();
+  const get = async (path: string) => {
+    const { data } = await store.download(path);
+    return data ? Buffer.from(await data.arrayBuffer()) : null;
+  };
+  const [render, report] = await Promise.all([lead.hasRender ? get(`${id}/render.jpg`) : null, lead.hasReport ? get(`${id}/report.pdf`) : null]);
+  return { lead, render, report };
+}
+
+export async function markLeadSent(id: string, partner: Partner): Promise<void> {
+  const lead = await readLead(id);
+  if (!lead) return;
+  await writeLead({
+    ...lead,
+    sentTo: { partnerId: partner.id, business: partner.business, email: partner.email, at: new Date().toISOString() },
+    status: lead.status === "new" ? "contacted" : lead.status,
+  });
 }

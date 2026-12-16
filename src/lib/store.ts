@@ -13,6 +13,7 @@ import {
   FloorFormat,
   WallFormat,
   WallPaintFinish,
+  type WallTileHeight,
   VanityType,
   TapwareFinish,
   LightingOption,
@@ -93,6 +94,7 @@ export function builderSnapshot(): Record<string, unknown> {
     wallFormat:        s.wallFormat,
     wallPaintFinish:   s.wallPaintFinish,
     wallPaintColor:    s.wallPaintColor,
+    wallTileHeight:    s.wallTileHeight,
     designStyle:       s.designStyle,
     structuralChanges:    s.structuralChanges,
     bathroomSize:         s.bathroomSize,
@@ -178,6 +180,7 @@ export function applyBuilderSnapshot(saved: Record<string, unknown>): void {
     if (saved.wallFormat    !== undefined) store.setWallFormat(WALL_FORMATS.some((f) => f.id === saved.wallFormat) ? saved.wallFormat as WallFormat : null);
     if (saved.wallPaintFinish !== undefined || saved.wallPaintColor !== undefined)
       store.setWallPaint(findPaintFinish(saved.wallPaintFinish as string)?.id ?? null, (saved.wallPaintColor as string | null) ?? null);
+    store.setWallTileHeight(saved.wallTileHeight === "shower" ? "shower" : "full");
     store.setDesignStyle(isDesignStyle(saved.designStyle) ? saved.designStyle : null);
     if (saved.structuralChanges !== undefined)
       store.setStructuralChanges(saved.structuralChanges as Partial<StructuralChanges>);
@@ -334,6 +337,8 @@ interface BuilderStore extends BuilderSelections {
   setWallFormat:          (f: WallFormat | null)           => void;
   /** Wall colour: a paint finish and a colour (hex), set together from the tone drawer */
   setWallPaint:           (finish: WallPaintFinish | null, color: string | null) => void;
+  /** Wall tiles floor to ceiling everywhere, or the shower only */
+  setWallTileHeight:      (h: WallTileHeight) => void;
   setDesignStyle:         (id: DesignStyleId | null)       => void;
   setStructuralChanges:   (c: Partial<StructuralChanges>)  => void;
   /** Keep a bathroom category as it is (clears its selection, so it costs nothing) */
@@ -375,6 +380,7 @@ const defaults: BuilderSelections = {
   wallFormat:          null,
   wallPaintFinish:     null,
   wallPaintColor:      null,
+  wallTileHeight:      "full",
   designStyle:         null,
   structuralChanges:   {
     removeBathtub:   false,
@@ -442,6 +448,7 @@ export const useBuilderStore = create<BuilderStore>((set) => ({
       wallFormat:        null,
       wallPaintFinish:   null,
       wallPaintColor:    null,
+      wallTileHeight:    "full",
       designStyle:       null,
       customFloorColor:  null,
       customWallColor:   null,
@@ -524,6 +531,7 @@ export const useBuilderStore = create<BuilderStore>((set) => ({
     ...releaseKeep(st, "walls", f),
   })),
   setWallPaint:           (finish, color) => set({ wallPaintFinish: finish, wallPaintColor: finish || color ? color : null }),
+  setWallTileHeight:      (h)     => set({ wallTileHeight: h }),
   setDesignStyle:         (id)    => set({ designStyle: id }),
   setStructuralChanges:   (c)     => set((s) => ({
     structuralChanges: { ...s.structuralChanges, ...c },

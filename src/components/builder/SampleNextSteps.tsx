@@ -4,7 +4,7 @@
  * After a sample bathroom result: a panel that slides up from the bottom about
  * ten seconds in (so the "wow" lands first), leaving the top of the result
  * visible, with the three next steps:
- *   save     "Love it: save it and send it to a builder"   → sign in, saved, then their own design (Get it perfect)
+ *   save     "Love it: save it and get a free quote"   → sign in, saved, then their own design (Get it perfect)
  *   cost     "How much would something like this cost?"     → their own photo, Make it mine (~3 min)
  *   upload   "I'm ready to upload my bathroom now"           → their own photo, Get it perfect (~5–10 min)
  * Closing it leaves a small "What's next?" button to bring it back.
@@ -15,7 +15,7 @@ import { ArrowRight, Calculator, Camera, Heart, Sparkles, X } from "lucide-react
 export type SampleNext = "save" | "cost" | "upload";
 
 const OPTIONS: { id: SampleNext; icon: typeof Heart; title: string; body: string }[] = [
-  { id: "save", icon: Heart, title: "Love it: save it and send it to a builder", body: "Free account, saved to your dashboard." },
+  { id: "save", icon: Heart, title: "Love it: save it and get a free quote", body: "Free account, saved to your dashboard." },
   { id: "cost", icon: Calculator, title: "How much would something like this cost?", body: "Get an itemised estimate for your own bathroom." },
   { id: "upload", icon: Camera, title: "I'm ready to upload my bathroom now", body: "See your actual room renovated in this style." },
 ];

@@ -5,7 +5,8 @@
  *                                     audience?, ownerName?, guestName?, guestEmail? }
  *          options: [{ label, image }] (2–4) to let the client choose. Images as JPEG data URLs.
  *          audience "builder": a homeowner's project page for their builder (Project Pass or Pro);
- *          guestEmail, if given, gets an invite. Otherwise a client page (Pro).
+ *          guestEmail, if given, gets an invite. audience "partner": a free page to show
+ *          their partner (any signed-in user). Otherwise a client page (Pro).
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -41,8 +42,9 @@ export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
   const forBuilder = body.audience === "builder";
-  const tier = (await getAllowance(user)).tier;
-  if (forBuilder ? !isPaidTier(tier) : !isProTier(tier)) {
+  const forPartner = body.audience === "partner";
+  const tier = forPartner ? null : (await getAllowance(user)).tier;
+  if (tier && (forBuilder ? !isPaidTier(tier) : !isProTier(tier))) {
     return NextResponse.json({
       error: forBuilder ? "Sharing with your builder is part of the 7-Day Project Pass." : "Client share links are part of Reno Ready Pro.",
       upgrade_required: true,
@@ -70,6 +72,10 @@ export async function POST(req: NextRequest) {
         audience: "builder" as const,
         ownerName: str(body.ownerName) ?? firstName(user.user_metadata),
         guest: { name: str(body.guestName), email: guestEmail || null },
+      }),
+      ...(forPartner && {
+        audience: "partner" as const,
+        ownerName: str(body.ownerName) ?? firstName(user.user_metadata),
       }),
     });
     const url = `${req.nextUrl.origin}/s/${share.id}`;

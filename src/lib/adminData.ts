@@ -16,7 +16,7 @@ import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL } from "@/lib/config";
+import { ADMIN_EMAIL, isOwnEmail } from "@/lib/config";
 import { planTierFor, type AccountType, type PlanTier, type Tier } from "@/lib/plans";
 import { allowanceFrom } from "@/lib/usage";
 import { fetchRevenue, netByCustomer } from "@/lib/stripeRevenue";
@@ -235,7 +235,8 @@ export async function loadCustomers(adminEmail: string = ADMIN_EMAIL): Promise<C
   const customers = users.map((u): Customer => {
     const p = profileOf.get(u.id) ?? null;
     const a = allowanceFrom(u, p);
-    const isAdmin = a.tier === "admin";
+    // the admin and Braiden's other test accounts
+    const isAdmin = a.tier === "admin" || isOwnEmail(u.email ?? p?.email);
     const customerId = p?.stripe_customer_id ?? null;
     const paid = "error" in net ? null : customerId ? net.get(customerId) ?? 0 : 0;
     const bill = customerId && !("error" in billing) ? billing.byCustomer.get(customerId) ?? null : null;

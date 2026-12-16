@@ -25,7 +25,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { buildGeminiPrompt as buildSharedPrompt } from "@/lib/buildPrompt";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/lib/config";
-import { saveGeneration, saveSignedOutPreview } from "@/lib/generations";
+import { saveGeneration, saveSignedOutPreview, type PreviewDetails } from "@/lib/generations";
 import { logEvent } from "@/lib/funnel";
 import { isPaidTier, isProTier } from "@/lib/plans";
 import { getAllowance, canUse, recordUsage, type UsageKind } from "@/lib/usage";
@@ -73,6 +73,8 @@ interface GenerateRequest {
     tileStyle?:         string | null;
     floorFormat?:       string | null;
     wallFormat?:        string | null;
+    /** "full" (floor to ceiling everywhere, the default) or "shower" (shower walls only) */
+    wallTileHeight?:    string | null;
     wallPaintFinish?:   string | null;
     wallPaintColor?:    string | null;
     designStyle?:       string | null;
@@ -128,6 +130,25 @@ const REFINE_MASK_INSTRUCTION = [
 ].join("\n");
 
 /** Refines use the client's surgical prompt; everything else is built from the selections */
+/** What was asked for, kept with the preview for the admin's preview detail page */
+function detailsFor(req: GenerateRequest, modelDetail: string | null | undefined, started: number): PreviewDetails {
+  const obj = (v: unknown) => (v && typeof v === "object" ? v as Record<string, unknown> : null);
+  return {
+    roomType: req.roomType ?? "bathroom",
+    kind: req.mode === "refine" ? "edit" : req.variation ? `variation ${req.variation}` : "render",
+    hadPhoto: !!req.imageBase64,
+    layoutTemplate: req.layoutTemplate ?? null,
+    selections: obj(req.selections),
+    kitchenSelections: obj(req.kitchenSelections),
+    bedroomSelections: obj(req.bedroomSelections),
+    projectBrief: obj(req.projectBrief),
+    clientPrompt: typeof req.prompt === "string" ? req.prompt.slice(0, 4000) : null,
+    prompt: promptFor(req),
+    modelDetail: modelDetail ?? null,
+    tookMs: Date.now() - started,
+  };
+}
+
 function promptFor(req: GenerateRequest): string {
   if (req.mode === "refine" && typeof req.prompt === "string" && req.prompt.trim()) {
     return req.prompt.trim().slice(0, 2_000) + (maskFor(req) ? REFINE_MASK_INSTRUCTION : "") +
@@ -427,7 +448,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
         await markAnonPreviewDone(slot.id);
         // keep the image for the admin page (30 days), after the response is sent
         const imageUrl = result.imageUrl, id = slot.id;
-        if (imageUrl?.startsWith("data:")) after(() => saveSignedOutPreview(id, imageUrl));
+        const details = detailsFor(body, result.detail, started);
+        if (imageUrl?.startsWith("data:")) after(() => saveSignedOutPreview(id, imageUrl, { before: body.imageBase64, details }));
       }
       return NextResponse.json(publicResult(result));
     }
@@ -487,6 +509,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
     //  - store the image + prompt so it shows in the admin dashboard
     if (result.success) {
       const imageUrl = result.imageUrl;
+      const details = detailsFor(body, result.detail, started);   // now, so the time is the render's
       after(async () => {
         if (!isAdmin) {
           await recordUsage(user.id, allowance, kind);
@@ -504,6 +527,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<GenerateRespo
             dataUrl:  imageUrl,
             prompt:   promptFor(body),
             hadPhoto: !!body.imageBase64,
+            before:   body.imageBase64,
+            details,
           });
         }
       });

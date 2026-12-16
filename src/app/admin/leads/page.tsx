@@ -4,10 +4,11 @@
  */
 
 import { FileText, Mail, MapPin, Phone } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
+import { isOwnEmail } from "@/lib/config";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { errorText, requireAdmin } from "@/lib/adminData";
-import { listLeads, type LeadWithLinks } from "@/lib/leadStore";
+import { listLeads, listPartners, type LeadWithLinks, type Partner } from "@/lib/leadStore";
+import { SendLeadToBuilder } from "../PartnerControls";
 import { shareActivity } from "@/lib/shareStore";
 import { formatAUD } from "@/lib/utils";
 import LeadStatusSelect from "../LeadStatusSelect";
@@ -20,14 +21,16 @@ export default async function LeadsPage() {
   const svc = createSupabaseServiceRoleClient();
   const { data: profs } = await svc.from("profiles").select("id, email").limit(10_000);
   const emailById = new Map((profs ?? []).map((p) => [p.id as string, (p.email as string | null) ?? "—"]));
-  const adminId = (profs ?? []).find((p) => (p.email as string | null)?.toLowerCase() === ADMIN_EMAIL.toLowerCase())?.id as string | undefined;
+  const ownIds = (profs ?? []).filter((p) => isOwnEmail(p.email as string | null)).map((p) => p.id as string);
 
-  const [leads, shares, waitlist] = await Promise.all([
+  const [leads, shares, waitlist, partners] = await Promise.all([
     listLeads().then((l) => ({ leads: l })).catch((e: unknown) => ({ error: errorText(e, "Couldn't load leads") })),
-    shareActivity(adminId ? [adminId] : []).catch((e: unknown): { error: string } => ({ error: errorText(e, "Couldn't load project pages") })),
+    shareActivity(ownIds).catch((e: unknown): { error: string } => ({ error: errorText(e, "Couldn't load project pages") })),
     Promise.resolve(svc.from("email_leads").select("email, source, created_at").like("source", "waitlist_%").order("created_at", { ascending: false }).limit(100))
       .then(({ data, error }) => (error ? { error: error.message as string | null, rows: [] as { email: string; source: string; created_at: string }[] } : { error: null, rows: (data ?? []) as { email: string; source: string; created_at: string }[] })),
+    listPartners().catch((): Partner[] => []),
   ]);
+  const activePartners = partners.filter((p) => p.active);
 
   const leadList = "leads" in leads ? leads.leads : [];
   const monthKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }).slice(0, 7);
@@ -46,10 +49,10 @@ export default async function LeadsPage() {
         <Kpi label="Waitlist" value={waitlist.error ? "—" : waitlist.rows.length} hint="Coming-soon builder plans" />
       </KpiGrid>
 
-      <Panel title="Builder briefs" note={'Every "Send my brief to a builder", newest first'} flush>
+      <Panel title="Quote requests" note="Every homeowner who asked for a quote, newest first. Send each one to the builder for their area." flush>
         {"error" in leads ? <SetupCard title="Leads couldn't load" detail={leads.error} /> :
           leadList.length === 0 ? <Empty>No briefs yet.</Empty> : (
-            <div className="divide-y divide-sand-100">{leadList.map((l) => <LeadRow key={l.id} lead={l} />)}</div>
+            <div className="divide-y divide-sand-100">{leadList.map((l) => <LeadRow key={l.id} lead={l} partners={partnersFor(l, activePartners)} />)}</div>
           )}
       </Panel>
 
@@ -89,7 +92,18 @@ export default async function LeadsPage() {
   );
 }
 
-function LeadRow({ lead: l }: { lead: LeadWithLinks }) {
+/** Active builders who take this kind of job, best match first (their area mentioned in the lead's address) */
+function partnersFor(l: LeadWithLinks, partners: Partner[]) {
+  const room = l.room.toLowerCase();
+  const takes = (p: Partner) => p.jobs === "all" || p.jobs === "both" || (room.includes("kitchen") ? p.jobs === "kitchens" : p.jobs === "bathrooms");
+  const addr = (l.address ?? "").toLowerCase();
+  const near = (p: Partner) => p.areas.toLowerCase().split(/[,/]| and /).map((a) => a.trim()).some((a) => a.length > 2 && addr.includes(a));
+  const ok = partners.filter((p) => takes(p) || p.jobs === "all");
+  return [...ok.filter(near), ...ok.filter((p) => !near(p)), ...partners.filter((p) => !ok.includes(p))]
+    .map((p) => ({ id: p.id, business: p.business, areas: p.areas, jobs: p.jobs }));
+}
+
+function LeadRow({ lead: l, partners }: { lead: LeadWithLinks; partners: { id: string; business: string; areas: string; jobs: string }[] }) {
   return (
     <div className="flex flex-col gap-3 p-4 sm:flex-row">
       {l.renderUrl
@@ -117,6 +131,11 @@ function LeadRow({ lead: l }: { lead: LeadWithLinks }) {
         </div>
         {!!l.otherAreas?.length && <p className="mt-1 text-xs text-charcoal/60">Also interested in: <span className="font-semibold text-charcoal/80">{l.otherAreas.join(", ")}</span></p>}
         {l.message && <p className="mt-1 line-clamp-2 text-xs italic text-charcoal/60">&ldquo;{l.message}&rdquo;</p>}
+        <div className="mt-2.5">
+          {l.sentTo
+            ? <p className="text-xs font-semibold text-emerald-700">Sent to {l.sentTo.business} on {fmtDate(l.sentTo.at)}</p>
+            : <SendLeadToBuilder leadId={l.id} homeowner={l.name.split(/\s+/)[0]} partners={partners} />}
+        </div>
       </div>
     </div>
   );

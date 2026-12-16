@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSupabaseSession } from "@/lib/supabase/middleware";
 import { ADMIN_EMAIL } from "@/lib/config";
 import { ATTRIBUTION_COOKIE, ATTRIBUTION_MAX_AGE, attributionFrom, encodeAttribution } from "@/lib/attribution";
-import { VISITOR_COOKIE, VISITOR_MAX_AGE } from "@/lib/visitor";
+import { CLARITY_ID_COOKIE, VISITOR_COOKIE, VISITOR_MAX_AGE } from "@/lib/visitor";
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -52,9 +52,16 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── Anonymous visitor id for the journey funnel (src/lib/funnel.ts) ──
+  const vid = request.cookies.get(VISITOR_COOKIE)?.value ?? crypto.randomUUID();
   if (!request.cookies.has(VISITOR_COOKIE)) {
-    response.cookies.set(VISITOR_COOKIE, crypto.randomUUID(), {
+    response.cookies.set(VISITOR_COOKIE, vid, {
       maxAge: VISITOR_MAX_AGE, path: "/", sameSite: "lax", httpOnly: true, secure: request.nextUrl.protocol === "https:",
+    });
+  }
+  // a readable copy of the same random id, so Clarity can be told who this is (no personal details)
+  if (request.cookies.get(CLARITY_ID_COOKIE)?.value !== vid) {
+    response.cookies.set(CLARITY_ID_COOKIE, vid, {
+      maxAge: VISITOR_MAX_AGE, path: "/", sameSite: "lax", httpOnly: false, secure: request.nextUrl.protocol === "https:",
     });
   }
 

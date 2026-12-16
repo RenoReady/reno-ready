@@ -37,8 +37,8 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   ]);
 
   const customers = "error" in report ? [] : report.customers.filter((c) => !c.isAdmin);
-  const adminId = "error" in report ? undefined : report.customers.find((c) => c.isAdmin)?.id;
-  const exclude = adminId ? [adminId] : [];
+  // the admin and Braiden's other test accounts
+  const exclude = "error" in report ? [] : report.customers.filter((c) => c.isAdmin).map((c) => c.id);
   const journey = "error" in events ? null : await journeyReport(days, exclude, events);
   const health = "error" in events ? null : renderHealth(events, days, exclude);
   const billing = "error" in report ? null : report.billing;

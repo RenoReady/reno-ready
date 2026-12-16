@@ -3,8 +3,9 @@
  * the latest failures, recent images (signed in / signed out) and what people design.
  */
 
+import Link from "next/link";
 import { ImageIcon, ThumbsDown, ThumbsUp } from "lucide-react";
-import { ADMIN_EMAIL } from "@/lib/config";
+import { ownAccountIds } from "@/lib/ownAccounts";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { STOPPED_LABEL, errorText, feedbackReport, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type FeedbackReport, type RenderHealth } from "@/lib/adminData";
 import { fetchEvents } from "@/lib/funnel";
@@ -24,8 +25,8 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
   const view = sp.view === "signed-out" ? "signed-out" : "signed-in";
 
   const svc = createSupabaseServiceRoleClient();
-  const { data: admin } = await svc.from("profiles").select("id").ilike("email", ADMIN_EMAIL).maybeSingle();
-  const exclude = admin?.id ? [admin.id as string] : [];
+  const ownIds = await ownAccountIds();
+  const exclude = ownIds;
   const since = isoDaysAgo(days);
 
   const [events, designs, signedOut, insights] = await Promise.all([
@@ -87,12 +88,12 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
         {view === "signed-in" ? (
           designs.error ? <SetupCard title="Stored designs not available" detail={designs.error} /> :
           designs.designs.length === 0 ? <Empty>No stored designs yet.</Empty> : (
-            <Gallery items={designs.designs.map((d) => ({ id: d.id, url: d.url, top: emailOf.get(d.userId) ?? d.userId.slice(0, 8), bottom: `${d.roomType} · ${fmtDate(d.createdAt)}` }))} />
+            <Gallery items={designs.designs.map((d) => ({ id: d.id, href: `/admin/renders/in/${d.id}`, url: d.url, top: emailOf.get(d.userId) ?? d.userId.slice(0, 8), bottom: `${d.roomType} · ${fmtDate(d.createdAt)}` }))} />
           )
         ) : signedOut?.error ? (
           <SetupCard title="Signed-out previews not available" detail={signedOut.error} steps={["Run supabase/migrations/20261208_anon_preview_images.sql in the Supabase SQL editor.", "Reload this page."]} />
         ) : !signedOut?.previews.length ? <Empty>None yet.</Empty> : (
-          <Gallery items={signedOut.previews.map((d) => ({ id: String(d.id), url: d.url, top: d.signedInLater ? "Signed in later" : "Didn’t sign in", bottom: `${d.room ?? "room"} · ${fmtDate(d.createdAt)}` }))} />
+          <Gallery items={signedOut.previews.map((d) => ({ id: String(d.id), href: `/admin/renders/out/${d.id}`, url: d.url, top: d.signedInLater ? "Signed in later" : "Didn’t sign in", bottom: `${d.room ?? "room"} · ${fmtDate(d.createdAt)}` }))} />
         )}
       </Panel>
 
@@ -137,11 +138,12 @@ function Daily({ h }: { h: RenderHealth }) {
   );
 }
 
-function Gallery({ items }: { items: { id: string; url: string | null; top: string; bottom: string }[] }) {
+/** Each tile opens the preview's detail page: who, when, their photo, choices and clicks */
+function Gallery({ items }: { items: { id: string; href: string; url: string | null; top: string; bottom: string }[] }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
       {items.map((d) => (
-        <a key={d.id} href={d.url ?? undefined} target="_blank" rel="noopener noreferrer"
+        <Link key={d.id} href={d.href} title="See who made it, their photo, choices and clicks"
           className="group relative aspect-square overflow-hidden rounded-lg bg-sand-100 ring-1 ring-sand-200 transition-all hover:ring-2 hover:ring-terracotta">
           {d.url
             // eslint-disable-next-line @next/next/no-img-element
@@ -151,7 +153,7 @@ function Gallery({ items }: { items: { id: string; url: string | null; top: stri
             <p className="truncate font-mono text-[10px] text-white/90">{d.top}</p>
             <p className="text-[10px] capitalize text-white/65">{d.bottom}</p>
           </div>
-        </a>
+        </Link>
       ))}
     </div>
   );

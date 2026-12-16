@@ -7,6 +7,7 @@ import {
 import BeforeAfterSlider from "@/components/ui/BeforeAfterSlider";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import PricingPlans from "@/components/ui/PricingPlans";
+import FounderNote from "@/components/ui/FounderNote";
 import HeroVideo from "@/components/ui/HeroVideo";
 import { HOME_VIDEO, ROOM_PAGES } from "@/lib/roomPages";
 
@@ -406,10 +407,15 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Who's behind it, just before the price */}
+      <section className="px-6 pt-20 sm:pt-24">
+        <FounderNote />
+      </section>
+
       {/* ══════════════════════════════════════════════════════════
           PRICING
       ══════════════════════════════════════════════════════════ */}
-      <section id="pricing" className="py-24 px-6">
+      <section id="pricing" className="pt-16 pb-24 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10">
             <p className="text-sm font-bold text-terracotta uppercase tracking-widest mb-3">Simple, Transparent Pricing</p>

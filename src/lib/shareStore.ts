@@ -89,9 +89,10 @@ export interface ShareRecord {
   options?:   string[];
   /** When someone other than the owner first opened it */
   firstViewedAt?: string | null;
-  /** client (default): a Pro user's client page. builder: a homeowner's project page for their builder */
-  audience?: "client" | "builder";
-  /** builder pages: the homeowner's first name, shown on the page */
+  /** client (default): a Pro user's client page. builder: a homeowner's project page for their builder.
+   *  partner: a free page to show their partner (or anyone they're deciding with) */
+  audience?: "client" | "builder" | "partner";
+  /** builder and partner pages: the homeowner's first name, shown on the page */
   ownerName?: string | null;
   /** builder pages: who it was sent to; their email gets the owner's messages */
   guest?: { name: string | null; email: string | null } | null;
@@ -181,6 +182,10 @@ export async function createShare(ownerId: string, input: {
       ownerName: input.ownerName?.trim().slice(0, 40) || null,
       guest: { name: input.guest?.name?.trim().slice(0, 80) || null, email: input.guest?.email?.trim().slice(0, 160) || null },
     }),
+    ...(input.audience === "partner" && {
+      audience: "partner" as const,
+      ownerName: input.ownerName?.trim().slice(0, 40) || null,
+    }),
   };
 
   const store = await bucket();
@@ -244,7 +249,7 @@ export async function addShareVersion(ownerId: string, id: string, input: { imag
 
 /** How the owner is named on their page: their business (client pages) or first name (builder pages) */
 export function ownerDisplayName(record: ShareRecord, businessName?: string | null): string {
-  return (record.audience !== "builder" && businessName) || record.ownerName || businessName || "The owner";
+  return (record.audience !== "builder" && record.audience !== "partner" && businessName) || record.ownerName || businessName || "The owner";
 }
 
 // always fresh: share.json and replies.json are rewritten, and the Storage CDN can serve the old copy

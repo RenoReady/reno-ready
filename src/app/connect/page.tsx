@@ -1,5 +1,6 @@
 "use client";
 
+import { clarityReached } from "@/lib/clarity";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -37,7 +38,7 @@ import {
   surfaceLabel,
   calcEstimatedCost,
   buildItemisedCosts,
-  bathroomWallLabel,
+  bathroomWallLabel, withTileHeight,
 } from "@/lib/types";
 import { DESIGN_STYLES, isDesignStyle } from "@/lib/designStyles";
 import {
@@ -128,7 +129,7 @@ export default function ConnectPage() {
     customFloorColor, customWallColor,
     tileStyle,
     floorFormat, wallFormat, designStyle,
-    wallPaintFinish, wallPaintColor,
+    wallPaintFinish, wallPaintColor, wallTileHeight,
     vanity, tapware, budget,
     structuralChanges,
     customNote,
@@ -148,7 +149,7 @@ export default function ConnectPage() {
     ? TILE_STYLE_OPTIONS.find((s) => s.id === tileStyle)?.label ?? tileStyle
     : null;
   const floorLabel = surfaceLabel(FLOOR_FORMATS.find((f) => f.id === floorFormat), floorTile, customFloorColor);
-  const wallLabel  = bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor);
+  const wallLabel  = withTileHeight(bathroomWallLabel(wallFormat, wallTile, customWallColor, wallPaintColor), wallFormat, wallTileHeight);
   const roomStyle  = roomType === "kitchen" ? kitchenSelections.designStyle : roomType === "bedroom" ? bedroomSelections.designStyle : designStyle;
   const styleRow   = isDesignStyle(roomStyle) ? [{ label: "Style", value: DESIGN_STYLES[roomStyle].name }] : [];
 
@@ -164,10 +165,10 @@ export default function ConnectPage() {
     }
     // Bathroom
     return {
-      estimatedCost: calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle }),
-      itemisedCosts: buildItemisedCosts(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle }),
+      estimatedCost: calcEstimatedCost(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle }),
+      itemisedCosts: buildItemisedCosts(floorTile, wallTile, vanity, tapware, structuralChanges, 0, bathroomSize, customLength, customWidth, lightingOption, { floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle }),
     };
-  }, [roomType, kitchenSelections, bedroomSelections, floorTile, wallTile, vanity, tapware, structuralChanges, bathroomSize, customLength, customWidth, lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, designStyle]);
+  }, [roomType, kitchenSelections, bedroomSelections, floorTile, wallTile, vanity, tapware, structuralChanges, bathroomSize, customLength, customWidth, lightingOption, floorFormat, wallFormat, wallPaintFinish, wallPaintColor, wallTileHeight, designStyle]);
 
   // Build the raw AI prompt that would be (or was) sent to Gemini
   const aiPrompt = useMemo(() => buildGeminiPrompt({
@@ -421,6 +422,7 @@ export default function ConnectPage() {
         return;
       }
       setSubmitted(true);
+      clarityReached(hasGeneratedImage ? "asked for a quote" : "saved selections");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unknown error";
       setServerError(msg);
@@ -443,7 +445,7 @@ export default function ConnectPage() {
             </h1>
             <p className="text-lg text-charcoal/60 leading-relaxed">
               Thanks, <strong className="text-charcoal">{form.name.split(" ")[0]}</strong>.
-              We&apos;ve received your {hasGeneratedImage ? "design brief" : "saved selections"}. We&apos;ll pass it to our local building partner, and someone will be in touch within 1 business day.
+              We&apos;ve received your {hasGeneratedImage ? "design brief" : "saved selections"}. We&apos;ll pass it to one trusted local renovator, and they&apos;ll be in touch within 2 business days.
             </p>
           </div>
 
@@ -453,9 +455,9 @@ export default function ConnectPage() {
             </p>
             <div className="flex flex-col gap-3">
               {[
-                "Your design brief is sent to pre-vetted local builders.",
-                "Builders review your style selections and budget.",
-                "You receive personalised quotes within 1–3 business days.",
+                "We match your design with one trusted local renovator in your area.",
+                "They look over your design, finishes and budget.",
+                "They get in touch within 2 business days to arrange your quote.",
               ].map((step, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center mt-0.5">
@@ -495,11 +497,11 @@ export default function ConnectPage() {
             <span className="text-xs font-bold text-terracotta tracking-wide">Trusted &amp; secure</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-bold text-charcoal mb-4 text-balance">
-            {hasGeneratedImage ? "Connect with a Builder" : "Save Your Selections"}
+            {hasGeneratedImage ? "Get a free quote" : "Save Your Selections"}
           </h1>
           <p className="text-lg text-charcoal/60 leading-relaxed">
             {hasGeneratedImage
-              ? "Share your design brief with pre-vetted local builders. You choose who to hear from — no unsolicited calls, ever."
+              ? "We'll pass your design to one trusted local renovator, not five trades ringing you. They'll get in touch to arrange a quote. It's free, with no obligation."
               : "Save your design selections so we can reach out when you're ready, or generate an AI preview first to share a visual brief."}
           </p>
 
@@ -673,7 +675,7 @@ export default function ConnectPage() {
               <div className="flex items-start gap-3 p-4 rounded-2xl bg-terracotta/5 border border-terracotta/15">
                 <ShieldCheck size={16} className="text-terracotta mt-0.5 flex-shrink-0" />
                 <p className="text-xs text-charcoal/60 leading-relaxed">
-                  Your details and design brief come to Reno Ready, and we pass them to a trusted local building company we work with, who may contact you to arrange a site visit and quote. We never sell your data or add you to marketing lists. You can request removal at any time.{" "}
+                  Your details and design brief come to Reno Ready, and we pass them to one trusted local renovator we work with, who will contact you to arrange a site visit and quote. We never sell your data or add you to marketing lists. You can request removal at any time.{" "}
                   <a href="/privacy" target="_blank" rel="noopener" className="font-semibold text-terracotta hover:underline">Privacy Policy</a>
                 </p>
               </div>
@@ -703,7 +705,7 @@ export default function ConnectPage() {
                   </>
                 ) : (
                   <>
-                    {hasGeneratedImage ? "Send Design" : "Save Selections"}
+                    {hasGeneratedImage ? "Get my free quote" : "Save Selections"}
                     <ArrowRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}

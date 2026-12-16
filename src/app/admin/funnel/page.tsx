@@ -4,7 +4,7 @@
  */
 
 import { ADMIN_EMAIL } from "@/lib/config";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { ownAccountIds } from "@/lib/ownAccounts";
 import { errorText, periodFrom, requireAdmin, trafficBreakdown, type TrafficRow } from "@/lib/adminData";
 import { journeyReport } from "@/lib/journeyReport";
 import { stopReasons } from "@/lib/funnel";
@@ -17,8 +17,8 @@ export const dynamic = "force-dynamic";
 export default async function FunnelPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireAdmin();
   const days = periodFrom((await searchParams).days);
-  const { data: admin } = await createSupabaseServiceRoleClient().from("profiles").select("id").ilike("email", ADMIN_EMAIL).maybeSingle();
-  const exclude = admin?.id ? [admin.id as string] : [];
+  const ownIds = await ownAccountIds();
+  const exclude = ownIds;
 
   const [journey, sources] = await Promise.all([
     journeyReport(days, exclude).catch((e: unknown) => ({ error: errorText(e, "Couldn't load the funnel") })),

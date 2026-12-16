@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ImageIcon, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ownAccountIds } from "@/lib/ownAccounts";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { STOPPED_LABEL, errorText, feedbackReport, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type FeedbackReport, type RenderHealth } from "@/lib/adminData";
+import { STOPPED_LABEL, errorText, feedbackReport, pageErrors, isoDaysAgo, periodFrom, renderHealth, requireAdmin, type FeedbackReport, type RenderHealth } from "@/lib/adminData";
 import { fetchEvents } from "@/lib/funnel";
 import { designInsights } from "@/lib/designInsights";
 import { SIGNED_OUT_KEEP_DAYS } from "@/lib/generations";
@@ -38,6 +38,7 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
 
   const health = "error" in events ? events : renderHealth(events, days, exclude);
   const feedback = "error" in events ? null : feedbackReport(events, exclude);
+  const errors = "error" in events ? null : pageErrors(events, exclude);
 
   // emails for the failures table and the gallery labels
   const ids = [...new Set([...("error" in health ? [] : health.failures.map((f) => f.userId)), ...designs.designs.map((d) => d.userId), ...(feedback ? [...feedback.items, ...feedback.stoppedItems].map((f) => f.userId) : [])].filter(Boolean))] as string[];
@@ -73,6 +74,25 @@ export default async function RendersPage({ searchParams }: { searchParams: Prom
             )}
           </Panel>
         </>
+      )}
+
+      {errors && (
+        <Panel title="Page errors" flush
+          note={errors.length ? `JavaScript errors on the site in the last ${days} days, by how many people hit each. Facebook/Instagram in-app browser noise is left out.` : "Errors the site hits in visitors' browsers show here (Facebook/Instagram in-app noise is left out)."}>
+          {errors.length === 0 ? <Empty>No page errors in the last {days} days.</Empty> : (
+            <Table minWidth={640} head={<><Th>Error</Th><Th right>People</Th><Th right>Times</Th><Th>Where</Th><Th right>Last</Th></>}>
+              {errors.slice(0, 20).map((r, i) => (
+                <tr key={i}>
+                  <Td className="max-w-[380px] break-words font-mono text-[11px] text-charcoal/80">{r.message}</Td>
+                  <Td right className="font-bold">{r.people}</Td>
+                  <Td right>{r.times}</Td>
+                  <Td className="text-xs text-charcoal/60">{r.pages.join(", ")}{r.devices.length ? ` · ${r.devices.join(", ")}` : ""}</Td>
+                  <Td right className="whitespace-nowrap text-xs text-charcoal/55">{fmtDateTime(r.lastAt)}</Td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Panel>
       )}
 
       {feedback && <Feedback f={feedback} days={days} emailOf={emailOf} />}

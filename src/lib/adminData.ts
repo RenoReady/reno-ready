@@ -432,3 +432,25 @@ export function feedbackReport(events: FunnelEvent[], excludeUserIds: string[]):
     stoppedItems,
   };
 }
+
+// ── Page errors (ErrorReporter → step "js_error") ─────────────────────────
+
+export interface PageErrorRow { message: string; people: number; times: number; lastAt: string; pages: string[]; devices: string[] }
+
+/** The site's own JavaScript errors, grouped by message, most people first (known noise is never reported) */
+export function pageErrors(events: FunnelEvent[], excludeUserIds: string[]): PageErrorRow[] {
+  const skip = new Set(excludeUserIds);
+  const groups = new Map<string, { people: Set<string>; times: number; lastAt: string; pages: Set<string>; devices: Set<string> }>();
+  for (const e of events) {
+    if (e.step !== "js_error" || (e.user_id && skip.has(e.user_id))) continue;
+    const key = e.detail ?? "Unknown error";
+    const g = groups.get(key) ?? { people: new Set<string>(), times: 0, lastAt: e.created_at, pages: new Set<string>(), devices: new Set<string>() };
+    g.people.add(e.user_id ?? e.visitor_id); g.times++;
+    if (e.created_at > g.lastAt) g.lastAt = e.created_at;
+    if (e.page) g.pages.add(e.page);
+    if (e.device) g.devices.add(e.device);
+    groups.set(key, g);
+  }
+  return [...groups].map(([message, g]) => ({ message, people: g.people.size, times: g.times, lastAt: g.lastAt, pages: [...g.pages].slice(0, 4), devices: [...g.devices] }))
+    .sort((a, b) => b.people - a.people || b.lastAt.localeCompare(a.lastAt));
+}

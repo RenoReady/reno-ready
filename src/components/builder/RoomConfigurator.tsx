@@ -1454,6 +1454,10 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const [usingSample,        setUsingSample]        = useState(false);
   // "Pick my own tiles" on a sample's result: design the sample for real (uses their free preview)
   const [sampleCustom,       setSampleCustom]       = useState(false);
+  // a tap colour picked on a sample's result: show it once the new colour is in state
+  const pendingTapRef = useRef(false);
+  // signed out, tapping a sample goes straight to its result (no style step first)
+  const [autoSample,         setAutoSample]         = useState(false);
   const [exampleShown,       setExampleShown]       = useState(false);
   // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
@@ -1637,9 +1641,9 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   useEffect(() => {
     if (!exampleShown || !sampleId || isGenerating) return;
     nextTouchedRef.current = false;
+    // only the small "What's next?" button now: the result screen's own buttons do the same,
+    // and the panel popping up covered "Try another look"
     setNextReady(true);
-    const t = setTimeout(() => { if (!nextTouchedRef.current) setNextOpen(true); }, 10_000);
-    return () => clearTimeout(t);
   }, [exampleShown, sampleId, isGenerating, samplePath]);
 
   /** A photo sent from their phone via the Step 1 QR code */
@@ -1795,6 +1799,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
   const handleSample = useCallback(async (id?: SampleId) => {
     setSampleCustom(false);
+    setAutoSample(!isAuthed() && roomType === "bathroom" && !!id);
     setPhotoError(null);
     setPhotoBusy(true);
     setSampleId(id ?? null);
@@ -1851,6 +1856,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
       lastSampleRef.current = `${combo}-${variant}`;
       track("example", { room: st.roomType, ...(sampleId && { detail: `${sampleId}: ${style ?? "default"}, ${sampleTap}` }) });
       const url = sampleResult(st.roomType, sampleId, style, sampleTap, variant);
+      // the first reveal takes about 3 seconds; switching looks from a result is quicker
+      const wait = exampleShown ? 1200 : 2800;
       // about 3 seconds of the normal "working" screen (the image loads meanwhile), so the
       // result lands as a moment rather than an instant swap; it's still labelled an example
       setGeneratedImageUrl(null);
@@ -1863,7 +1870,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
       goTo("estimate");
       const preload = new window.Image();
       preload.src = url;
-      await new Promise((r) => setTimeout(r, 2800));
+      await new Promise((r) => setTimeout(r, wait));
       setGeneratedImageUrl(url);
       pushToHistory(url);
       setSamplePath(url);
@@ -2039,7 +2046,22 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     } finally {
       setIsGenerating(false);
     }
-  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleCustom, sampleId, sampleTap]);
+  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleCustom, sampleId, sampleTap, exampleShown]);
+
+  useEffect(() => {
+    if (!pendingTapRef.current) return;
+    pendingTapRef.current = false;
+    void executeGenerate();
+  }, [sampleTap, executeGenerate]);
+
+  // A sample tapped while signed out: show its ready-made result straight away, in the default look
+  useEffect(() => {
+    if (!autoSample || !usingSample || !sampleId || !roomPhotoUrl || isGeneratingRef.current) return;
+    setAutoSample(false);
+    const st = useBuilderStore.getState();
+    if (!isDesignStyle(st.designStyle)) setDesignStyle(DEFAULT_STYLE);
+    void executeGenerate();
+  }, [autoSample, usingSample, sampleId, roomPhotoUrl, executeGenerate, setDesignStyle]);
 
   const handleGenerate = useCallback(async () => {
     // Every design starts from a photo (theirs or a sample)
@@ -3071,37 +3093,11 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
         {stage === "estimate" && (
           <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5 sm:gap-6 items-start">
             <div ref={canvasRef} className="flex flex-col gap-4 min-w-0 scroll-mt-28">
-              {/* A sample's result: the next rung, right away (the "What's next?" panel comes later for anyone still here) */}
+              {/* A sample's result, kept to three things: this line, the result, and (below it) one main next step plus other looks */}
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
-                <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-4">
-                  <div>
-                    <p className="text-base font-bold text-charcoal">That&apos;s the quick version ✨ Want it made for you?</p>
-                    <p className="mt-0.5 text-sm text-charcoal/65">Use a photo of your {roomName.toLowerCase()}, or pick your own floor and wall tiles on this one, and get a cost estimate.</p>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <button type="button" onClick={() => void chooseNext("upload", "guided")}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-3 text-sm font-bold text-white shadow-warm-sm transition-colors hover:bg-terracotta-600">
-                      <Camera size={16} /> Use my {roomName.toLowerCase()}
-                    </button>
-                    <button type="button" onClick={() => {
-                        // design this sample for real with their own tiles (signed out, it uses their free preview)
-                        track("sample_next", { room: roomType, detail: "own tiles on sample" });
-                        setSampleCustom(true); setExampleShown(false); setNextOpen(false); setNextReady(false);
-                        // the ready-made example isn't theirs: clear it so their real design is the first result
-                        genHistoryRef.current = []; historyIdxRef.current = -1; setGenHistory([]); setHistoryIdx(-1);
-                        useBuilderStore.getState().setGeneratedImageUrl(null); setViewportState("idle");
-                        chooseEffort("guided"); goTo("design");
-                      }}
-                      className="flex flex-col items-center justify-center rounded-xl border-2 border-terracotta/40 bg-white px-4 py-2.5 text-sm font-bold text-terracotta transition-colors hover:bg-terracotta/5">
-                      Pick my own tiles on this one
-                      {!userStatus.userId && <span className="text-[11px] font-normal text-charcoal/45">Uses your free preview</span>}
-                    </button>
-                    <button type="button" onClick={() => { track("sample_next", { room: roomType, detail: "another sample" }); tryOwnPhoto(); goTo("upload"); }}
-                      className="flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-charcoal/60 underline underline-offset-2 transition-colors hover:text-charcoal sm:col-span-2">
-                      Try a sample more like mine
-                    </button>
-                  </div>
-                </div>
+                <p className="text-center text-sm text-charcoal/70">
+                  <span className="font-bold text-charcoal">✨ That&apos;s a quick example.</span> Yours uses your own {roomName.toLowerCase()}, your tiles and a real price.
+                </p>
               )}
               {/* The sample's ready-made result: send them to their own photo */}
               {exampleShown && !sampleId && viewportState === "ready" && !isGenerating && (
@@ -3183,6 +3179,51 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 historyIdx={historyIdx}
                 onNavigateHistory={navigateHistory}
               />
+              {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
+                <div className="flex flex-col gap-3">
+                  <button type="button" onClick={() => void chooseNext("upload", "guided")}
+                    className="flex flex-col items-center justify-center rounded-2xl bg-terracotta px-5 py-3.5 text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
+                    <span className="flex items-center gap-2 text-base font-bold"><Camera size={18} /> Now do my {roomName.toLowerCase()}</span>
+                    <span className="text-xs text-white/80">About 30 seconds · seeing it first means fewer surprises when the work starts</span>
+                  </button>
+                  <button type="button" onClick={() => {
+                      // design this sample for real with their own tiles (signed out, it uses their free preview)
+                      track("sample_next", { room: roomType, detail: "own tiles on sample" });
+                      setSampleCustom(true); setExampleShown(false); setNextOpen(false); setNextReady(false);
+                      genHistoryRef.current = []; historyIdxRef.current = -1; setGenHistory([]); setHistoryIdx(-1);
+                      useBuilderStore.getState().setGeneratedImageUrl(null); setViewportState("idle");
+                      chooseEffort("guided"); goTo("design");
+                    }}
+                    className="-mt-1 text-center text-sm font-semibold text-terracotta underline underline-offset-2">
+                    or pick my own tiles on this one{!userStatus.userId && <span className="font-normal text-charcoal/45"> (uses your free preview)</span>}
+                  </button>
+                  {/* Other looks on the same sample: one tap, about a second */}
+                  <div className="rounded-2xl border border-sand-200 bg-white/70 p-3">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-charcoal/50">Try another look</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {BATHROOM_STYLES.map((l) => {
+                        const on = designStyle === l.id;
+                        return (
+                          <button key={l.id} type="button" aria-pressed={on}
+                            onClick={() => { if (on) return; track("style", { room: roomType, detail: l.id }); setDesignStyle(l.id as DesignStyleId); void executeGenerate(); }}
+                            className={cn("rounded-full border-2 px-3 py-1.5 text-xs font-bold transition-colors",
+                              on ? "border-terracotta bg-terracotta text-white" : "border-sand-200 bg-white text-charcoal/75 hover:border-terracotta/40")}>
+                            {DESIGN_STYLES[l.id as DesignStyleId].name}
+                          </button>
+                        );
+                      })}
+                      <span className="ml-auto flex items-center gap-1.5" role="radiogroup" aria-label="Tapware colour">
+                        {SAMPLE_TAPWARE.map((t) => (
+                          <button key={t.id} type="button" role="radio" aria-checked={sampleTap === t.id} aria-label={`${t.label} tapware`}
+                            onClick={() => { if (sampleTap === t.id) return; setSampleTap(t.id); pendingTapRef.current = true; }}
+                            className={cn("h-7 w-7 rounded-full ring-2 transition", sampleTap === t.id ? "ring-terracotta ring-offset-2" : "ring-white shadow-warm-sm")}
+                            style={{ background: t.swatch }} />
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
               <PreviewFeedback
                 room={roomType}
                 areaRef={canvasRef}

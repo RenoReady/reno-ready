@@ -1452,6 +1452,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const [authForSave,        setAuthForSave]        = useState(false);
   // The sample room: Generate shows its ready-made result (no AI call, free preview kept)
   const [usingSample,        setUsingSample]        = useState(false);
+  // "Pick my own tiles" on a sample's result: design the sample for real (uses their free preview)
+  const [sampleCustom,       setSampleCustom]       = useState(false);
   const [exampleShown,       setExampleShown]       = useState(false);
   // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
@@ -1470,7 +1472,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const lastSampleRef = useRef<string | null>(null);
   // Signed out, the sample room shows a ready-made example (so the one free preview is kept
   // for their own photo). Signed in, the sample is designed for real like any photo.
-  const sampleIsExample = usingSample && !userStatus.loading && !userStatus.userId;
+  const sampleIsExample = usingSample && !sampleCustom && !userStatus.loading && !userStatus.userId;
   // A signed-out sample shows a ready-made result for the style alone, so it's always a Quick look
   // Ad visitors give about 20 seconds: no effort question, straight to Quick ("Want to choose your tiles…?" still opens the rest)
   const skipEffort = fromAd && !effort;
@@ -1568,6 +1570,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   /** From the sample's example result back to Step 1, for their own photo */
   const tryOwnPhoto = useCallback(() => {
     setExampleShown(false);
+    setSampleCustom(false);
     setUsingSample(false);
     genHistoryRef.current = [];
     historyIdxRef.current = -1;
@@ -1791,6 +1794,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   }, [setRoomPhotoUrl, goTo]);
 
   const handleSample = useCallback(async (id?: SampleId) => {
+    setSampleCustom(false);
     setPhotoError(null);
     setPhotoBusy(true);
     setSampleId(id ?? null);
@@ -1835,7 +1839,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   }, []);
 
   const executeGenerate = useCallback(async (count: number = 1) => {
-    const showExample = usingSample && count === 1 && !isAuthed();
+    const showExample = usingSample && !sampleCustom && count === 1 && !isAuthed();
     track("generate", { room: useBuilderStore.getState().roomType, ...(showExample && { detail: "sample example" }) });
     // Signed out, the sample room shows its ready-made result: instant, free, and their free preview is kept for their own photo
     if (showExample) {
@@ -2035,7 +2039,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     } finally {
       setIsGenerating(false);
     }
-  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleId, sampleTap]);
+  }, [setGeneratedImageUrl, setGenerateDescription, setRoomPhotoUrl, userStatus, localGenerationBump, pushToHistory, goTo, askToSave, usingSample, sampleCustom, sampleId, sampleTap]);
 
   const handleGenerate = useCallback(async () => {
     // Every design starts from a photo (theirs or a sample)
@@ -3072,15 +3076,28 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-4">
                   <div>
                     <p className="text-base font-bold text-charcoal">That&apos;s the quick version ✨ Want it made for you?</p>
-                    <p className="mt-0.5 text-sm text-charcoal/65">Use a photo of your {roomName.toLowerCase()}, pick your own floor and wall tiles, and get a cost estimate.</p>
+                    <p className="mt-0.5 text-sm text-charcoal/65">Use a photo of your {roomName.toLowerCase()}, or pick your own floor and wall tiles on this one, and get a cost estimate.</p>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <button type="button" onClick={() => void chooseNext("upload", "guided")}
                       className="flex items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-3 text-sm font-bold text-white shadow-warm-sm transition-colors hover:bg-terracotta-600">
                       <Camera size={16} /> Use my {roomName.toLowerCase()}
                     </button>
+                    <button type="button" onClick={() => {
+                        // design this sample for real with their own tiles (signed out, it uses their free preview)
+                        track("sample_next", { room: roomType, detail: "own tiles on sample" });
+                        setSampleCustom(true); setExampleShown(false); setNextOpen(false); setNextReady(false);
+                        // the ready-made example isn't theirs: clear it so their real design is the first result
+                        genHistoryRef.current = []; historyIdxRef.current = -1; setGenHistory([]); setHistoryIdx(-1);
+                        useBuilderStore.getState().setGeneratedImageUrl(null); setViewportState("idle");
+                        chooseEffort("guided"); goTo("design");
+                      }}
+                      className="flex flex-col items-center justify-center rounded-xl border-2 border-terracotta/40 bg-white px-4 py-2.5 text-sm font-bold text-terracotta transition-colors hover:bg-terracotta/5">
+                      Pick my own tiles on this one
+                      {!userStatus.userId && <span className="text-[11px] font-normal text-charcoal/45">Uses your free preview</span>}
+                    </button>
                     <button type="button" onClick={() => { track("sample_next", { room: roomType, detail: "another sample" }); tryOwnPhoto(); goTo("upload"); }}
-                      className="flex items-center justify-center rounded-xl border-2 border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-charcoal/75 transition-colors hover:border-terracotta/40">
+                      className="flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-charcoal/60 underline underline-offset-2 transition-colors hover:text-charcoal sm:col-span-2">
                       Try a sample more like mine
                     </button>
                   </div>
@@ -3562,10 +3579,10 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
       {showAuthModal && (
         <AuthModal
-          {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same Google account to pick up where you left off.</> })}
-          {...(authForSampleSave && { title: "Save your design", message: <>Sign in with Google to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
-          {...(authForPartner && { title: "Show your partner", message: <>Sign in with Google to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
-          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in with Google to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
+          {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same account (or the same email address) to pick up where you left off.</> })}
+          {...(authForSampleSave && { title: "Save your design", message: <>Sign in to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
+          {...(authForPartner && { title: "Show your partner", message: <>Sign in to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
+          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
           returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
           onSuccess={() => {
             setShowAuthModal(false);

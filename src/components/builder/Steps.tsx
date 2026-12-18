@@ -137,8 +137,9 @@ export function StepCard({ step, children, aside, title, helper }: {
           {step}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-terracotta">Step {step} of 3</p>
-          <h2 id={`${copy.id}-title`} className="mt-0.5 text-lg font-bold leading-snug text-charcoal sm:text-xl">{copy.title}</h2>
+          {/* phones already show "Step n of 3" in the tracker above */}
+          <p className="hidden text-[10px] font-bold uppercase tracking-[0.18em] text-terracotta sm:block">Step {step} of 3</p>
+          <h2 id={`${copy.id}-title`} className="text-lg sm:mt-0.5 font-bold leading-snug text-charcoal sm:text-xl">{copy.title}</h2>
           <p className="mt-1 text-sm leading-relaxed text-charcoal/55">{copy.helper}</p>
         </div>
         {aside}

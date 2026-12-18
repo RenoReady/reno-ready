@@ -28,7 +28,7 @@ import {
 import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
 import StoppedWhy from "@/components/ui/StoppedWhy";
 import PreviewFeedback from "@/components/builder/PreviewFeedback";
-import EffortPicker, { EFFORT_KEY, type Effort } from "@/components/builder/EffortPicker";
+import { EFFORT_KEY, type Effort } from "@/components/builder/EffortPicker";
 import { type SampleNext } from "@/components/builder/SampleNextSteps";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
@@ -1252,7 +1252,7 @@ async function readJson(res: Response): Promise<any> {
   }
 }
 
-export default function RoomConfigurator({ room, embedded = false, fromAd = false }: RoomConfiguratorProps) {
+export default function RoomConfigurator({ room, embedded = false }: RoomConfiguratorProps) {
   const router  = useRouter();
   // Top of the tool — each step change scrolls back here
   const topRef = useRef<HTMLDivElement>(null);
@@ -1411,7 +1411,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     return st.roomPhotoUrl ? (st.generatedImageUrl ? "estimate" : "design") : "upload";
   });
   // Step 2's "How much time do you want to spend?" (EffortPicker), kept for this tab
-  const [effort, setEffortState] = useState<Effort | null>(() => {
+  const [, setEffortState] = useState<Effort | null>(() => {
     if (typeof window === "undefined") return null;
     try { const v = sessionStorage.getItem(EFFORT_KEY); return v === "quick" || v === "guided" || v === "detailed" ? v : null; } catch { return null; }
   });
@@ -1475,10 +1475,10 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   // for their own photo). Signed in, the sample is designed for real like any photo.
   const sampleIsExample = usingSample && !sampleCustom;
   // A signed-out sample shows a ready-made result for the style alone, so it's always a Quick look
-  // Ad visitors give about 20 seconds: no effort question, straight to Quick ("Want to choose your tiles…?" still opens the rest)
-  const skipEffort = fromAd && !effort;
-  const shownEffort: Effort | null = sampleIsExample || skipEffort ? "quick" : effort;
-  const showFinishes = shownEffort === "guided" || shownEffort === "detailed";
+  // No "how much time?" choice any more: a ready-made sample is the quick version;
+  // their own photo, or picking their own tiles on a sample, gets every option (Get it perfect)
+  const shownEffort: Effort = sampleIsExample ? "quick" : "detailed";
+  const showFinishes = shownEffort === "detailed";
   const showScope = shownEffort === "detailed";
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
   const askToSave = useCallback(async (toDashboard = false) => {
@@ -2464,7 +2464,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 )}
               </div>
               <div className="hidden lg:flex flex-col gap-3 rounded-3xl border border-sand-200 bg-white/70 shadow-warm-sm p-5">
-                {usingSample ? null : hasPreview ? (
+                {usingSample && !sampleCustom ? null : hasPreview ? (
                   <div className="flex items-end justify-between gap-3">
                     <p className="text-xs font-bold uppercase tracking-[0.14em] text-charcoal/50">Estimate so far</p>
                     <p className="text-xl font-bold text-charcoal tabular-nums">{liveEstimate}</p>
@@ -2479,7 +2479,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
             <div className="lg:order-1 flex flex-col gap-5 min-w-0">
               <StepCard step={2} {...(sampleIsExample && { title: "Pick your look", helper: "Choose a style and tap colour, then see it done." })}>
-                {!sampleIsExample && !skipEffort && <EffortPicker value={effort} onChange={chooseEffort} />}
                 {/* Step-by-step guidance: say what they've done and the one next thing */}
                 {shownEffort && !hasPreview && !sampleIsExample && (
                   <p className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-900">
@@ -3180,13 +3179,13 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 onNavigateHistory={navigateHistory}
               />
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-5">
                   <div className="grid grid-cols-2 gap-3">
                     <button type="button" onClick={() => void chooseNext("save")}
                       className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-3 py-4 text-sm font-bold text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
                       <Heart size={16} /> Save my design
                     </button>
-                    <button type="button" onClick={() => void chooseNext("upload", "guided")}
+                    <button type="button" onClick={() => void chooseNext("upload", "detailed")}
                       className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-3 py-4 text-sm font-bold text-white shadow-[0_8px_20px_rgba(5,150,105,0.3)] transition-colors hover:bg-emerald-700">
                       <Camera size={16} /> Now upload my {roomName.toLowerCase()}
                     </button>
@@ -3197,10 +3196,15 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                       setSampleCustom(true); setExampleShown(false); setNextOpen(false); setNextReady(false);
                       genHistoryRef.current = []; historyIdxRef.current = -1; setGenHistory([]); setHistoryIdx(-1);
                       useBuilderStore.getState().setGeneratedImageUrl(null); setViewportState("idle");
-                      chooseEffort("guided"); goTo("design");
+                      chooseEffort("detailed"); goTo("design");
                     }}
-                    className="-mt-1 text-center text-sm font-semibold text-terracotta underline underline-offset-2">
-                    or pick my own tiles on this one{!userStatus.userId && <span className="font-normal text-charcoal/45"> (uses your free preview)</span>}
+                    className="group flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-4 text-left text-white shadow-warm-lg transition-colors hover:bg-charcoal/90">
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 text-terracotta"><SlidersHorizontal size={20} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold">Make the next one fully customisable</span>
+                      <span className="block text-xs text-white/65">Pick every tile and fitting on this bathroom, with an estimated cost{!userStatus.userId ? " · uses your free preview" : ""}</span>
+                    </span>
+                    <ArrowRight size={18} className="flex-shrink-0 text-terracotta transition-transform group-hover:translate-x-0.5" />
                   </button>
                   {/* Other looks on the same sample: one tap, about a second */}
                   <div className="rounded-2xl border border-sand-200 bg-white/70 p-3">
@@ -3464,7 +3468,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
             <div className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pb-2 [&>*]:shrink-0">
             {!hasPreview ? (
               <EstimateLocked dark />
-            ) : usingSample ? null : roomType === "kitchen" ? (
+            ) : usingSample && !sampleCustom ? null : roomType === "kitchen" ? (
               <div className="rounded-2xl bg-charcoal p-6 flex flex-col gap-4">
                 <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Kitchen Cost Estimate</p>
                 {(() => {
@@ -3576,7 +3580,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
               </button>
               )}
 
-            {!usingSample && <HiddenCostAdvisor
+            {!(usingSample && !sampleCustom) && <HiddenCostAdvisor
               roomType={roomType}
               hasIsland={kitchenSelections.hasIsland}
               hasElectrical={bedroomSelections.hasElectricalWork}

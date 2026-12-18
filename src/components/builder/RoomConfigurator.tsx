@@ -1455,8 +1455,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const [sampleCustom,       setSampleCustom]       = useState(false);
   // a tap colour picked on a sample's result: show it once the new colour is in state
   const pendingTapRef = useRef(false);
-  // signed out, tapping a sample goes straight to its result (no style step first)
-  const [autoSample,         setAutoSample]         = useState(false);
   const [exampleShown,       setExampleShown]       = useState(false);
   // which of the five sample bathrooms they picked (null: their own photo, or another room's single sample)
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
@@ -1797,7 +1795,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
   const handleSample = useCallback(async (id?: SampleId) => {
     setSampleCustom(false);
-    setAutoSample(roomType === "bathroom" && !!id);
     setPhotoError(null);
     setPhotoBusy(true);
     setSampleId(id ?? null);
@@ -2052,14 +2049,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     void executeGenerate();
   }, [sampleTap, executeGenerate]);
 
-  // A sample tapped while signed out: show its ready-made result straight away, in the default look
-  useEffect(() => {
-    if (!autoSample || !usingSample || !sampleId || !roomPhotoUrl || isGeneratingRef.current) return;
-    setAutoSample(false);
-    const st = useBuilderStore.getState();
-    if (!isDesignStyle(st.designStyle)) setDesignStyle(DEFAULT_STYLE);
-    void executeGenerate();
-  }, [autoSample, usingSample, sampleId, roomPhotoUrl, executeGenerate, setDesignStyle]);
 
   const handleGenerate = useCallback(async () => {
     // Every design starts from a photo (theirs or a sample)

@@ -2316,7 +2316,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const rendersLeft  = remaining(userStatus, "render", localGenerationBump);
   const editsLeft    = remaining(userStatus, "edit", localEditBump);
   // Pro has no counter on screen (fair use); free and the pass show what's left
-  const showCounter  = !userStatus.loading && (userStatus.tier === "free" || userStatus.tier === "pass");
+  // (not on a ready-made sample: it doesn't use any previews or edits)
+  const showCounter  = !userStatus.loading && (userStatus.tier === "free" || userStatus.tier === "pass") && !(usingSample && !sampleCustom);
   const outOfRenders = rendersLeft === 0;
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const freeLeftLabel = !showCounter ? null
@@ -2433,7 +2434,19 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
           <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-5 sm:gap-6 items-start pb-28 lg:pb-0">
             {/* Their room — on top on phones, pinned beside the options on desktop */}
             <aside className="lg:order-2 flex flex-col gap-4 min-w-0 lg:sticky lg:top-28">
-              <div className="rounded-3xl border border-sand-200 bg-white/70 shadow-warm-sm p-3">
+              {/* Phones, on a sample: a small strip, so the styles are on the first screen (they've already seen the photo) */}
+              {usingSample && roomPhotoUrl && (
+                <div className="flex items-center gap-3 rounded-2xl border border-sand-200 bg-white/70 p-2 pr-3 shadow-warm-sm lg:hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={roomPhotoUrl} alt={`Sample ${roomName.toLowerCase()}`} className="h-14 w-14 flex-shrink-0 rounded-xl object-cover" />
+                  <p className="min-w-0 flex-1 text-sm font-bold text-charcoal">Sample {roomName.toLowerCase()}</p>
+                  <button type="button" onClick={() => setRoomPhotoUrl(null)}
+                    className="flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-terracotta hover:bg-terracotta/10">
+                    <RotateCcw size={12} /> Change
+                  </button>
+                </div>
+              )}
+              <div className={cn("rounded-3xl border border-sand-200 bg-white/70 shadow-warm-sm p-3", usingSample && "hidden lg:block")}>
                 <div className="flex items-center justify-between gap-3 px-1 pb-2.5">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-charcoal/50">Your space</p>
                   <button
@@ -2465,22 +2478,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
             </aside>
 
             <div className="lg:order-1 flex flex-col gap-5 min-w-0">
-              <StepCard step={2}>
-                {/* The sample shows a ready-made example, so say so before they spend time choosing */}
-                {sampleIsExample && (
-                  <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-charcoal/70">
-                      <span className="font-semibold text-charcoal">You&apos;re using our sample {roomName.toLowerCase()}.</span>{" "}
-                      {sampleId
-                        ? <>Pick a style below and tap <span className="font-semibold">Generate</span> to see it renovated instantly. To choose your own tiles and fittings, use your own photo.</>
-                        : <>Generate shows a ready-made example and doesn&apos;t apply your choices. Use your own photo to design with them.</>}
-                    </p>
-                    <button type="button" onClick={tryOwnPhoto}
-                      className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-white shadow-warm-sm transition-all duration-200 hover:bg-terracotta-600">
-                      <Camera size={15} /> Use my own photo
-                    </button>
-                  </div>
-                )}
+              <StepCard step={2} {...(sampleIsExample && { title: "Pick your look", helper: "Choose a style and tap colour, then see it done." })}>
                 {!sampleIsExample && !skipEffort && <EffortPicker value={effort} onChange={chooseEffort} />}
                 {/* Step-by-step guidance: say what they've done and the one next thing */}
                 {shownEffort && !hasPreview && !sampleIsExample && (
@@ -2512,6 +2510,21 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                         </button>
                       ))}
                     </div>
+                  </div>
+                )}
+                {/* The sample shows a ready-made example: said under the styles, so the styles come first */}
+                {sampleIsExample && (
+                  <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-charcoal/70">
+                      <span className="font-semibold text-charcoal">You&apos;re using our sample {roomName.toLowerCase()}.</span>{" "}
+                      {sampleId
+                        ? <>Pick a style below and tap <span className="font-semibold">Generate</span> to see it renovated instantly. To choose your own tiles and fittings, use your own photo.</>
+                        : <>Generate shows a ready-made example and doesn&apos;t apply your choices. Use your own photo to design with them.</>}
+                    </p>
+                    <button type="button" onClick={tryOwnPhoto}
+                      className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-white shadow-warm-sm transition-all duration-200 hover:bg-terracotta-600">
+                      <Camera size={15} /> Use my own photo
+                    </button>
                   </div>
                 )}
                 {shownEffort === "quick" && !sampleIsExample && (

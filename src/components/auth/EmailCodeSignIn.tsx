@@ -34,6 +34,8 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Supabase's own words, in small print under the friendly message (to see what went wrong)
+  const [reason, setReason] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
 
@@ -46,7 +48,7 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
   const send = async () => {
     const e = email.trim().toLowerCase();
     if (!EMAIL_RE.test(e)) { setError("Check your email address."); return; }
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setReason(null);
     try {
       const { error: err } = await createSupabaseBrowserClient().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
       if (err) throw err;
@@ -54,7 +56,9 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
       track("signin_shown", { detail: "email code sent" });
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
+      const msg = err instanceof Error ? err.message : String(err ?? "");
+      setReason(msg.slice(0, 160) || null);
+      track("signin_shown", { detail: `email code not sent: ${msg.slice(0, 120)}` });
       setError(/rate|seconds|too many/i.test(msg) ? "Please wait a minute, then try again." : "We couldn't send the code. Check the address and try again.");
     } finally { setBusy(false); }
   };
@@ -70,7 +74,9 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
       url.searchParams.set("authed", "1");
       window.location.assign(url.toString());
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
+      const msg = err instanceof Error ? err.message : String(err ?? "");
+      setReason(msg.slice(0, 160) || null);
+      track("signin_shown", { detail: `email code not accepted: ${msg.slice(0, 120)}` });
       setError(/expired/i.test(msg) ? "That code has expired. Send a new one." : "That code didn't work. Check it and try again.");
       setBusy(false);
     }
@@ -89,7 +95,7 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
             if (v.length === 6 && !busy) void verify(v);
           }}
           className={cn(field, "text-center text-2xl font-bold tracking-[0.4em]")} />
-        {error && <p className="text-center text-xs text-red-500">{error}</p>}
+        {error && <p className="text-center text-xs text-red-500">{error}{reason && <span className="mt-0.5 block text-[10px] text-charcoal/40">({reason})</span>}</p>}
         <button type="submit" disabled={busy || code.length < 6}
           className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta py-3.5 text-sm font-bold text-white shadow-warm-sm hover:bg-terracotta/90 disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} {busy ? "Signing you in…" : "Sign in"}
@@ -109,7 +115,7 @@ export default function EmailCodeSignIn({ destination, primary, onSignedIn }: {
   return (
     <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex flex-col gap-2.5">
       <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" aria-label="Your email" className={field} />
-      {error && <p className="text-center text-xs text-red-500">{error}</p>}
+      {error && <p className="text-center text-xs text-red-500">{error}{reason && <span className="mt-0.5 block text-[10px] text-charcoal/40">({reason})</span>}</p>}
       <button type="submit" disabled={busy}
         className={cn("flex items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-colors disabled:opacity-60",
           primary ? "bg-terracotta text-white shadow-warm-sm hover:bg-terracotta/90" : "border-2 border-sand-200 bg-white text-charcoal hover:border-terracotta/40")}>

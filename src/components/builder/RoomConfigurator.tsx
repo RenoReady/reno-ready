@@ -36,6 +36,7 @@ import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeD
 import ShareModal from "@/components/builder/ShareModal";
 import BuilderShareModal from "@/components/builder/BuilderShareModal";
 import PartnerShareModal from "@/components/builder/PartnerShareModal";
+import PassOffer from "@/components/builder/PassOffer";
 import ProWelcome, { brandPromptDismissed } from "@/components/account/ProWelcome";
 import {
   useDraftAutosave, loadLocalDraft, isResumable, applyDraft, startNewDraft,
@@ -1510,6 +1511,23 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [showBriefModal,     setShowBriefModal]     = useState(false);
   // a real AI preview arrived this visit: phones then get the "save to home screen" card
   const [gotPreview,         setGotPreview]         = useState(false);
+  // the $19 Pass, once a visit, a few seconds after their own design arrives (free tier)
+  const [passOffer,          setPassOffer]          = useState(false);
+  // the offer has had its turn this visit (shown and closed, or shown on an earlier design):
+  // the "add to home screen" card waits for it, so the two never stack
+  const [offerDone,          setOfferDone]          = useState(() => { try { return !!sessionStorage.getItem("rr_pass_offer"); } catch { return false; } });
+  // The $19 Pass offer: 8 seconds after their own design arrives (after the confetti), once a visit,
+  // free tier only, and never on top of another pop-up
+  useEffect(() => {
+    if (!gotPreview || userStatus.loading || hasProAccess(userStatus)) return;
+    if (showAuthModal || paywall || showBriefModal || partnerShare || builderShare || shareOpen) return;
+    try { if (sessionStorage.getItem("rr_pass_offer")) return; } catch { /* storage blocked: offer anyway */ }
+    const t = setTimeout(() => {
+      try { sessionStorage.setItem("rr_pass_offer", "1"); } catch { /* ignore */ }
+      setPassOffer(true);
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [gotPreview, userStatus, showAuthModal, paywall, showBriefModal, partnerShare, builderShare, shareOpen]);
   const [showHygieneModal,   setShowHygieneModal]   = useState(false);
   const [activeZone,         setActiveZone]         = useState<ZoneId | null>(null);
   const [refinementNote,     setRefinementNote]     = useState("");
@@ -3624,7 +3642,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       )}
 
       {/* phones, after their first preview: "Save Reno Ready to your home screen" (once per 30 days) */}
-      <AddToHomeScreenPrompt ready={gotPreview && !isGenerating && !showAuthModal && !paywall && !showBriefModal} />
+      <AddToHomeScreenPrompt ready={gotPreview && !isGenerating && !showAuthModal && !paywall && !showBriefModal && !passOffer
+        && (offerDone || userStatus.loading || hasProAccess(userStatus))} />
 
       {showAuthModal && (
         <AuthModal
@@ -3644,6 +3663,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       )}
 
       {brandPrompt === "open" && <ProWelcome onClose={() => setBrandPrompt(null)} />}
+      {passOffer && <PassOffer room={roomType} onClose={() => { setPassOffer(false); setOfferDone(true); }} />}
       {partnerShare && <PartnerShareModal estimate={shownEstimate} onClose={() => setPartnerShare(false)} />}
       {builderShare && <BuilderShareModal estimate={shownEstimate} onClose={() => setBuilderShare(false)} />}
       {shareOpen && (

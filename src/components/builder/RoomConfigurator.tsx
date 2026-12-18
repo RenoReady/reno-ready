@@ -8,7 +8,7 @@ import {
   CheckCircle2, X, Maximize2, Minimize2, ArrowLeftRight,
   RotateCcw, Loader2, AlertCircle, ArrowRight, Zap,
   ShieldCheck, BarChart2, Wrench, MessageSquare, Download,
-  ClipboardList, TriangleAlert, Lightbulb, ShoppingBag,
+  ClipboardList, TriangleAlert, Lightbulb,
   ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil, HardHat, Heart,
 } from "lucide-react";
 import AuthModal, { isAuthed, markAuthed } from "@/components/auth/AuthModal";
@@ -29,7 +29,7 @@ import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
 import StoppedWhy from "@/components/ui/StoppedWhy";
 import PreviewFeedback from "@/components/builder/PreviewFeedback";
 import EffortPicker, { EFFORT_KEY, type Effort } from "@/components/builder/EffortPicker";
-import SampleNextSteps, { type SampleNext } from "@/components/builder/SampleNextSteps";
+import { type SampleNext } from "@/components/builder/SampleNextSteps";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
 import ResumeDraftModal, { type ResumeOffer } from "@/components/builder/ResumeDraftModal";
@@ -65,7 +65,6 @@ import { ROOM_PAGES } from "@/lib/roomPages";
 import KitchenSidebar from "@/components/ui/KitchenSidebar";
 import BedroomSidebar from "@/components/ui/BedroomSidebar";
 import HiddenCostAdvisor from "@/components/ui/HiddenCostAdvisor";
-import SourcingModal from "@/components/ui/SourcingModal";
 import { useUserStatus, bustUserStatusCache, hasProAccess, hasProTier, remaining } from "@/lib/useUserStatus";
 import { cn, formatAUD } from "@/lib/utils";
 import {
@@ -1463,8 +1462,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const [sampleId,           setSampleId]           = useState<SampleId | null>(null);
   const [sampleTap,          setSampleTap]          = useState<SampleTap>("silver");
   // after a sample result: the "What's next?" panel, and the note shown in Step 1 once they pick a path
-  const [nextOpen,           setNextOpen]           = useState(false);
-  const [nextReady,          setNextReady]          = useState(false);
+  const [, setNextOpen]           = useState(false);
+  const [, setNextReady]          = useState(false);
   const [samplePath,         setSamplePath]         = useState<string | null>(null);
   const [entry,              setEntry]              = useState<SampleEntry | null>(null);
   const [authForSampleSave,  setAuthForSampleSave]  = useState(false);
@@ -1476,7 +1475,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   const lastSampleRef = useRef<string | null>(null);
   // Signed out, the sample room shows a ready-made example (so the one free preview is kept
   // for their own photo). Signed in, the sample is designed for real like any photo.
-  const sampleIsExample = usingSample && !sampleCustom && !userStatus.loading && !userStatus.userId;
+  const sampleIsExample = usingSample && !sampleCustom;
   // A signed-out sample shows a ready-made result for the style alone, so it's always a Quick look
   // Ad visitors give about 20 seconds: no effort question, straight to Quick ("Want to choose your tiles…?" still opens the rest)
   const skipEffort = fromAd && !effort;
@@ -1534,7 +1533,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
     builderCtaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     setCtaPulse((n) => n + 1);   // a new key restarts the animation on every click
   }, [askToSave]);
-  const [showGetTheLook,     setShowGetTheLook]     = useState(false);
 
   // ── Generation history — lets the user step back/forward through renders ──
   // Stored as plain base-64 data-URL strings, capped at 10 entries.
@@ -1799,7 +1797,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
 
   const handleSample = useCallback(async (id?: SampleId) => {
     setSampleCustom(false);
-    setAutoSample(!isAuthed() && roomType === "bathroom" && !!id);
+    setAutoSample(roomType === "bathroom" && !!id);
     setPhotoError(null);
     setPhotoBusy(true);
     setSampleId(id ?? null);
@@ -1844,7 +1842,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
   }, []);
 
   const executeGenerate = useCallback(async (count: number = 1) => {
-    const showExample = usingSample && !sampleCustom && count === 1 && !isAuthed();
+    const showExample = usingSample && !sampleCustom && count === 1;
     track("generate", { room: useBuilderStore.getState().roomType, ...(showExample && { detail: "sample example" }) });
     // Signed out, the sample room shows its ready-made result: instant, free, and their free preview is kept for their own photo
     if (showExample) {
@@ -2436,7 +2434,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
             <StepCard step={1}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
-                : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample={!userStatus.userId} onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
+                : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
             </StepCard>
           </div>
         )}
@@ -2464,7 +2462,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 )}
               </div>
               <div className="hidden lg:flex flex-col gap-3 rounded-3xl border border-sand-200 bg-white/70 shadow-warm-sm p-5">
-                {hasPreview ? (
+                {usingSample ? null : hasPreview ? (
                   <div className="flex items-end justify-between gap-3">
                     <p className="text-xs font-bold uppercase tracking-[0.14em] text-charcoal/50">Estimate so far</p>
                     <p className="text-xl font-bold text-charcoal tabular-nums">{liveEstimate}</p>
@@ -3140,7 +3138,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 </div>
               )}
               {/* Happy already? Take them straight to the last step */}
-              {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
+              {!usingSample && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-emerald-900">
                     <span className="font-bold">Here&apos;s your new {roomName.toLowerCase()}! 🎉</span>{" "}
@@ -3181,11 +3179,16 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
               />
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
                 <div className="flex flex-col gap-3">
-                  <button type="button" onClick={() => void chooseNext("upload", "guided")}
-                    className="flex flex-col items-center justify-center rounded-2xl bg-terracotta px-5 py-3.5 text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
-                    <span className="flex items-center gap-2 text-base font-bold"><Camera size={18} /> Now do my {roomName.toLowerCase()}</span>
-                    <span className="text-xs text-white/80">About 30 seconds · seeing it first means fewer surprises when the work starts</span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button type="button" onClick={() => void chooseNext("save")}
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-3 py-4 text-sm font-bold text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
+                      <Heart size={16} /> Save my design
+                    </button>
+                    <button type="button" onClick={() => void chooseNext("upload", "guided")}
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-3 py-4 text-sm font-bold text-white shadow-[0_8px_20px_rgba(5,150,105,0.3)] transition-colors hover:bg-emerald-700">
+                      <Camera size={16} /> Now upload my {roomName.toLowerCase()}
+                    </button>
+                  </div>
                   <button type="button" onClick={() => {
                       // design this sample for real with their own tiles (signed out, it uses their free preview)
                       track("sample_next", { room: roomType, detail: "own tiles on sample" });
@@ -3269,10 +3272,19 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
               </div>
             )}
 
-            {viewportState === "ready" && !isGenerating && !(exampleShown && sampleId) && (
+            {viewportState === "ready" && !isGenerating && !(usingSample && !sampleCustom) && (
               <>
-                {!refinementMode ? (
-                  /* ── Default: two-button bar + Get the Look (comparison view) ── */
+                {usingSample ? (
+                  // a sample they picked their own tiles for: only "Show your partner" (no quote, edits or estimate on a sample)
+                  sampleCustom && hasPreview ? (
+                    <button type="button" onClick={showPartner}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sand-200 bg-white py-3 text-sm font-bold text-charcoal/80 transition-all duration-200 hover:border-terracotta/40 hover:bg-terracotta/5 hover:text-terracotta">
+                      <Heart size={15} className="text-terracotta" /> Show your partner
+                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700">Free</span>
+                    </button>
+                  ) : null
+                ) : !refinementMode ? (
+                  /* ── Default: two-button bar (comparison view) ── */
                   <div className="flex flex-col gap-2">
                     <div className="flex gap-3">
                       {/* Orange — enter refinement mode */}
@@ -3340,19 +3352,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                       </button>
                     </div>
 
-                    {/* Get the Look — AU product sourcing */}
-                    <button
-                      onClick={() => setShowGetTheLook(true)}
-                      className={cn(
-                        "flex items-center justify-center gap-2 w-full py-3 rounded-2xl",
-                        "border-2 border-sand-200 bg-white/60 text-charcoal/70 text-sm font-semibold",
-                        "hover:border-terracotta/40 hover:bg-terracotta/5 hover:text-terracotta",
-                        "transition-all duration-200",
-                      )}
-                    >
-                      <ShoppingBag size={15} />
-                      Get the Look — Shop AU Products
-                    </button>
                   </div>
                 ) : (
                   /* ── Refinement mode: textarea + controls ── */
@@ -3463,7 +3462,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
             <div className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pb-2 [&>*]:shrink-0">
             {!hasPreview ? (
               <EstimateLocked dark />
-            ) : exampleShown && sampleId ? null : roomType === "kitchen" ? (
+            ) : usingSample ? null : roomType === "kitchen" ? (
               <div className="rounded-2xl bg-charcoal p-6 flex flex-col gap-4">
                 <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Kitchen Cost Estimate</p>
                 {(() => {
@@ -3547,7 +3546,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
               <CostSummary onOpenBrief={() => setShowBriefModal(true)} />
             )}
 
-              {viewportState === "ready" && !isGenerating && !(exampleShown && sampleId) && (
+              {viewportState === "ready" && !isGenerating && !usingSample && (
                 <button
                   ref={builderCtaRef}
                   key={ctaPulse}
@@ -3563,6 +3562,8 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 </button>
               )}
 
+              {/* a ready-made sample can't be edited: it's done for them */}
+              {!(usingSample && !sampleCustom) && (
               <button
                 onClick={() => goTo("design")}
                 disabled={isGenerating}
@@ -3571,14 +3572,15 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
                 <ArrowLeft size={15} />
                 Edit my design
               </button>
+              )}
 
-            <HiddenCostAdvisor
+            {!usingSample && <HiddenCostAdvisor
               roomType={roomType}
               hasIsland={kitchenSelections.hasIsland}
               hasElectrical={bedroomSelections.hasElectricalWork}
-            />
+            />}
 
-            {viewportState === "ready" && !isGenerating && !(exampleShown && sampleId) && (
+            {viewportState === "ready" && !isGenerating && !usingSample && (
               <button
                 onClick={() => {
                   saveCurrentRoom();
@@ -3663,9 +3665,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
           }}
         />
       )}
-      {exampleShown && sampleId && nextReady && !showAuthModal && stage === "estimate" && (
-        <SampleNextSteps open={nextOpen} onOpen={() => { nextTouchedRef.current = true; setNextOpen(true); }} onClose={() => { nextTouchedRef.current = true; setNextOpen(false); }} onChoose={(n) => void chooseNext(n)} />
-      )}
       {askWhy && !paywall && <StoppedWhy reason={askWhy} room={roomType} onDone={() => setAskWhy(null)} />}
 
       {/* Project Brief modal */}
@@ -3688,19 +3687,6 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
         <HygieneAdvisoryModal onDismiss={() => setShowHygieneModal(false)} />
       )}
 
-      {/* Get the Look — AU product sourcing modal */}
-      {showGetTheLook && (
-        <SourcingModal
-          onClose={() => setShowGetTheLook(false)}
-          roomType={roomType}
-          floorTile={floorTile}
-          wallTile={wallTile}
-          vanity={vanity}
-          tapware={tapware}
-          kitchenSelections={kitchenSelections}
-          bedroomSelections={bedroomSelections}
-        />
-      )}
 
       {/* Tile detail modal */}
 

@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { RoomVideo } from "@/lib/roomPages";
 
@@ -62,6 +63,7 @@ export default function HeroVideo({ src, mobileSrc, poster, portrait, label, cla
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
+    track("video", { detail: v.paused ? "tapped play" : "paused" });
     if (v.paused) { userPaused.current = false; v.play().catch(() => setNeedsTap(true)); }
     else          { userPaused.current = true;  setNeedsTap(true); v.pause(); }
   };
@@ -71,6 +73,7 @@ export default function HeroVideo({ src, mobileSrc, poster, portrait, label, cla
     if (!v) return;
     v.muted = !v.muted;
     setMuted(v.muted);
+    if (!v.muted) track("video", { detail: "sound on" });
     if (!v.muted && v.paused) { userPaused.current = false; v.play().catch(() => {}); }
   };
 

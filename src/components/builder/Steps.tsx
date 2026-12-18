@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { savedPostcode, savePostcode, track } from "@/lib/track";
 import { Check, ArrowLeftRight, Camera, ImagePlus, Loader2, Smartphone } from "lucide-react";
 import QRCode from "qrcode";
 import FinishLater from "@/components/builder/FinishLater";
@@ -25,7 +24,7 @@ export const STAGES: Stage[] = ["upload", "design", "estimate"];
 export const STEP_COPY = [
   {
     id:     "step-1",
-    short:  "Upload Photo",
+    short:  "Your Room",
     title:  "Upload a photo of your space",
     helper: "We'll design on top of your actual room.",
   },
@@ -117,13 +116,16 @@ export function StepTracker({ stage, reachable, onStep, onChangeRoom, savedCount
 
 // ── Step section ──────────────────────────────────────────────────
 
-export function StepCard({ step, children, aside }: {
+export function StepCard({ step, children, aside, title, helper }: {
   step:     1 | 2 | 3;
   children: React.ReactNode;
   /** Optional control shown at the right of the header */
   aside?:   React.ReactNode;
+  /** Override the step's heading and helper line (e.g. bathroom Step 1 leads with the samples) */
+  title?:   string;
+  helper?:  string;
 }) {
-  const copy = STEP_COPY[step - 1];
+  const copy = { ...STEP_COPY[step - 1], ...(title && { title }), ...(helper && { helper }) };
   return (
     <section
       id={copy.id}
@@ -326,6 +328,74 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
   const [dragging, setDragging] = useState(false);
   const name = ROOM_NAME[room];
 
+  // Bathroom: the samples come first (what most people tap), then their own photo "for best results"
+  if (room === "bathroom") {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2.5">
+          <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
+            {BATHROOM_SAMPLES.map((smp) => (
+              <button key={smp.id} type="button" onClick={() => onSample(smp.id)} disabled={busy}
+                className="group w-[29%] min-w-[96px] flex-shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-sand-200 bg-white/70 text-left transition-all hover:border-terracotta/60 disabled:opacity-60 sm:w-[19%]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sampleBefore("bathroom", smp.id)} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform group-hover:scale-105" />
+                <span className="block px-2 py-1.5 text-[11px] font-bold leading-tight text-charcoal">{smp.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-center text-xs text-charcoal/50">Tap one to see it renovated in seconds. It won&apos;t use your free preview.</p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-sand-200" />
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-terracotta">For best results</span>
+          <span className="h-px flex-1 bg-sand-200" />
+        </div>
+
+      <label
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) onFile(f); }}
+        className={cn(
+          "group relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl border-[3px] border-dashed px-6 py-8 text-center transition-all duration-200 sm:min-h-[320px]",
+          dragging ? "border-terracotta bg-terracotta/10" : "border-charcoal/45 bg-white hover:border-terracotta hover:bg-terracotta/5",
+          busy && "pointer-events-none opacity-70",
+        )}
+      >
+        {/* No `capture` attribute: phones offer both the camera and the photo library */}
+        <input type="file" accept="image/*" className="sr-only"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-terracotta text-white shadow-warm-lg transition-transform group-hover:scale-105">
+          {busy ? <Loader2 size={28} className="animate-spin" /> : <ImagePlus size={28} />}
+        </span>
+        <span className="flex flex-col gap-1.5">
+          <span className="text-xl font-bold text-charcoal sm:text-2xl">Upload a photo of your {name}</span>
+          <span className="hidden text-sm text-charcoal/55 sm:inline">
+            Drag it here, or <span className="font-semibold text-terracotta">choose a photo</span>
+          </span>
+          <span className="text-sm text-charcoal/55">
+            Any photo works, even an old one from your camera roll. Mess doesn&apos;t matter: we tidy it up in the design.
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-2 rounded-2xl bg-charcoal px-6 py-3.5 text-base font-bold text-white sm:hidden">
+          <Camera size={18} /> Take or choose photo
+        </span>
+      </label>
+
+
+        {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
+
+        {/* Not at home (most ad visitors are scrolling on the couch): send the link, come back later */}
+        <FinishLater room={room} />
+
+        {/* Desktop only: take the photo on their phone */}
+        <PhoneHandoff room={room} onPhoto={onPhoneHandoff} />
+
+        <Step1Faq />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <label
@@ -371,26 +441,6 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         <span className="h-px flex-1 bg-sand-200" />
       </div>
 
-{room === "bathroom" ? (
-        <div className="flex flex-col gap-2.5">
-          <p className="text-center text-sm font-semibold text-charcoal">
-            Pick the bathroom most like yours
-            <span className="block text-xs font-normal text-charcoal/50">
-              {sampleIsExample ? "See it renovated instantly. It won\u2019t use your free preview." : "Try your choices on our photo."}
-            </span>
-          </p>
-          <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
-            {BATHROOM_SAMPLES.map((smp) => (
-              <button key={smp.id} type="button" onClick={() => onSample(smp.id)} disabled={busy}
-                className="group w-[29%] min-w-[96px] flex-shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-sand-200 bg-white/70 text-left transition-all hover:border-terracotta/60 disabled:opacity-60 sm:w-[19%]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sampleBefore("bathroom", smp.id)} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform group-hover:scale-105" />
-                <span className="block px-2 py-1.5 text-[11px] font-bold leading-tight text-charcoal">{smp.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
             <button
         type="button"
         onClick={() => onSample()}
@@ -405,35 +455,10 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         </span>
         <span className="text-lg font-bold text-terracotta" aria-hidden>→</span>
       </button>
-      )}
+      
 
       <Step1Faq />
-
-      <PostcodeField room={room} />
     </div>
   );
 }
 
-/** Optional property postcode: kept on this device, added to their builder brief, and counted (as a postcode only) in the admin dashboard */
-function PostcodeField({ room }: { room: RoomType }) {
-  const [value, setValue] = useState("");
-  useEffect(() => { setValue(savedPostcode()); }, []);
-  const change = (raw: string) => {
-    const pc = raw.replace(/\D/g, "").slice(0, 4);
-    setValue(pc);
-    if (pc.length === 4) { savePostcode(pc); track("postcode", { postcode: pc, room }); }
-    else if (!pc) savePostcode("");
-  };
-  return (
-    <label className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-charcoal/55">
-      <span>Property postcode <span className="text-charcoal/35">(optional)</span></span>
-      <input
-        value={value}
-        onChange={(e) => change(e.target.value)}
-        inputMode="numeric" autoComplete="postal-code" placeholder="e.g. 4000" aria-label="Property postcode"
-        className="w-24 rounded-xl border-2 border-sand-200 bg-white px-3 py-1.5 text-center font-semibold text-charcoal outline-none focus:border-terracotta/60"
-      />
-      <span className="w-full text-center text-xs text-charcoal/40">We&apos;ll add it to your builder brief.</span>
-    </label>
-  );
-}

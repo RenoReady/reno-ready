@@ -2431,7 +2431,7 @@ export default function RoomConfigurator({ room, embedded = false, fromAd = fals
         {stage === "upload" && (
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
-            <StepCard step={1}>
+            <StepCard step={1} {...(roomType === "bathroom" && { title: "Pick the bathroom most like yours", helper: "See it renovated in seconds, or upload yours for the real thing." })}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
                 : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}

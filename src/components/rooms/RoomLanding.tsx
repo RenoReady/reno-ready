@@ -58,7 +58,9 @@ function AdHero({ room }: { room: RoomType }) {
           See your {room} renovated <span className="text-terracotta">in 30 seconds</span>
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
-          Snap a photo, pick a style, and see your own room done, with a cost estimate.
+          {room === "bathroom"
+            ? "Pick a bathroom like yours and see it renovated. Upload your own for a cost estimate."
+            : "Snap a photo, pick a style, and see your own room done, with a cost estimate."}
         </p>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">
           <CheckCircle2 size={13} className="flex-shrink-0 text-terracotta" />

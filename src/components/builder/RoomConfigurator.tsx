@@ -656,7 +656,7 @@ function ArchitectViewport({
   isGenerating:      boolean;
   /** Footer text while busy (the sample's short "Styling your bathroom…") */
   busyLabel?:        string;
-  /** Sample results: just the before/after, no download, 4K or reset */
+  /** Sample results: just the before/after, no download or 4K */
   minimal?:          boolean;
   viewportState:     ViewportState;
   generateDescription: string | null;
@@ -852,18 +852,6 @@ function ArchitectViewport({
           </button>
         )}
 
-        {hasGenerated && !minimal && (
-          <button
-            onClick={() => {
-              useBuilderStore.getState().setGeneratedImageUrl(null);
-              useBuilderStore.getState().setGenerateDescription(null);
-            }}
-            className="p-2 rounded-lg text-white/40 hover:text-white/80 hover:bg-white/8 transition-all"
-            title="Reset preview"
-          >
-            <RotateCcw size={14} />
-          </button>
-        )}
       </div>
 
       {/* ── Canvas ──────────────────────────────────────────── */}

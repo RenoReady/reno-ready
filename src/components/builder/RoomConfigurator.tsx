@@ -757,14 +757,16 @@ function ArchitectViewport({
 
   const designTips = getDesignTips(floorTile, wallTile, vanity, tapware, floorFormat, wallFormat);
 
+  // iPhones don't support full screen for a page element (requestFullscreen is missing, which
+  // threw "requestFullscreen is not a function"): there the viewport fills the screen with CSS instead
   const toggleFullscreen = async () => {
-    if (!document.fullscreenElement) {
-      await viewportRef.current?.requestFullscreen();
-      setIsFullscreen(true);
-    } else {
-      await document.exitFullscreen();
-      setIsFullscreen(false);
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); setIsFullscreen(false); return; }
+    if (isFullscreen) { setIsFullscreen(false); return; }
+    const el = viewportRef.current;
+    if (el && typeof el.requestFullscreen === "function") {
+      try { await el.requestFullscreen(); setIsFullscreen(true); return; } catch { /* fall back to CSS */ }
     }
+    setIsFullscreen(true);
   };
 
   useEffect(() => {
@@ -1827,10 +1829,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     const style = isDesignStyle(id) ? id : null;
     if (style) track("style", { room: st.roomType, detail: style });
     setStylePicked(true);
-    if (st.roomType === "kitchen") { setKitchenSelections({ designStyle: st.kitchenSelections.designStyle === style ? null : style }); return; }
-    if (st.roomType === "bedroom") { setBedroomSelections({ designStyle: st.bedroomSelections.designStyle === style ? null : style }); return; }
-    setDesignStyle(st.designStyle === style ? null : style);
-  }, [setKitchenSelections, setBedroomSelections, setDesignStyle]);
+    // a ready-made sample always needs a look: tapping the chosen one keeps it (it used to switch it off, a "dead" tap)
+    const toggle = (current: unknown) => (current === style && !(usingSample && !sampleCustom) ? null : style);
+    if (st.roomType === "kitchen") { setKitchenSelections({ designStyle: toggle(st.kitchenSelections.designStyle) }); return; }
+    if (st.roomType === "bedroom") { setBedroomSelections({ designStyle: toggle(st.bedroomSelections.designStyle) }); return; }
+    setDesignStyle(toggle(st.designStyle));
+  }, [setKitchenSelections, setBedroomSelections, setDesignStyle, usingSample, sampleCustom]);
 
   // Zone click → pre-fill refinement text with zone-specific instruction
   const handleZoneClick = useCallback((zone: ZoneId) => {

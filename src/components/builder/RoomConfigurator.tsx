@@ -48,6 +48,7 @@ import EmailDesign from "@/components/builder/EmailDesign";
 import PhotoSend from "@/components/builder/PhotoSend";
 import HygieneAdvisoryModal from "@/components/ui/HygieneAdvisoryModal";
 import StyleLibrary from "@/components/ui/StyleLibrary";
+import FinishLater from "@/components/builder/FinishLater";
 import { BATHROOM_STYLES, KITCHEN_STYLES, BEDROOM_STYLES } from "@/lib/stylePresets";
 import { isDesignStyle, DESIGN_STYLES, type DesignStyleId } from "@/lib/designStyles";
 import { clarityReached } from "@/lib/clarity";
@@ -807,7 +808,7 @@ function ArchitectViewport({
               beforeAfterMode ? "bg-terracotta text-white shadow-warm-sm" : "text-white/50 hover:text-white/80 hover:bg-white/8",
             )}
           >
-            <ArrowLeftRight size={12} /> {beforeAfterMode ? "AI Only" : "Before / After"}
+            <ArrowLeftRight size={12} /> {beforeAfterMode ? "After only" : "Before / After"}
           </button>
         )}
 
@@ -918,14 +919,12 @@ function ArchitectViewport({
               {watermark && generatedImageUrl && <PreviewWatermark />}
               <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
                 <div className="bg-terracotta/90 backdrop-blur-sm rounded-lg px-2.5 py-1 text-xs font-bold text-white tracking-wide shadow-warm-sm">AFTER</div>
-                <p className="text-[10px] text-white/70 font-medium bg-black/40 backdrop-blur-sm rounded px-2 py-0.5">AI Redesign — Staged &amp; Decluttered</p>
               </div>
             </div>
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}>
               <img src={roomPhotoUrl} alt="Original room" className="w-full h-full object-cover" />  {/* eslint-disable-line */}
               <div className="absolute top-4 left-4 flex flex-col items-start gap-1">
                 <div className="bg-charcoal/80 backdrop-blur-sm rounded-lg px-2.5 py-1 text-xs font-bold text-white tracking-wide">BEFORE</div>
-                <p className="text-[10px] text-white/70 font-medium bg-black/40 backdrop-blur-sm rounded px-2 py-0.5">Your current bathroom</p>
               </div>
             </div>
             <div className="absolute inset-y-0 flex items-center pointer-events-none" style={{ left: `calc(${sliderPos}% - 1px)` }}>
@@ -2366,13 +2365,13 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   );
 
   const generateHint = !isGenerating && (
-    <p className="text-center text-xs text-charcoal/45">{sampleIsExample ? "Shows instantly" : "Usually takes 20–30 seconds"}</p>
+    <p className="text-center text-xs text-charcoal/45">{sampleIsExample ? "Ready in a few seconds · free" : "Usually takes 20–30 seconds"}</p>
   );
   const generateButton = (
     <Button variant="primary" size="lg" fullWidth onClick={handleGenerate} disabled={isGenerating} className="group min-h-[56px] text-base">
       {isGenerating
         ? <><Loader2 size={18} className="mr-2 animate-spin" />Generating…</>
-        : <><Sparkles size={18} className="mr-2" />{sampleIsExample ? "See the example result" : "Generate Preview"}<ArrowRight size={18} className="ml-2 group-hover:translate-x-0.5 transition-transform" /></>}
+        : <><Sparkles size={18} className="mr-2" />{sampleIsExample ? "Show me the after" : "Generate Preview"}<ArrowRight size={18} className="ml-2 group-hover:translate-x-0.5 transition-transform" /></>}
     </Button>
   );
 
@@ -2523,7 +2522,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   </p>
                 )}
                 {shownEffort && roomType === "bathroom" && (
-                  <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle} />
+                  <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle}
+                    // each look shown finished on a DIFFERENT sample bathroom, so it doesn't give away their result
+                    photos={Object.fromEntries(BATHROOM_STYLES.map((l) => [l.id, `/samples/bathroom/${sampleId === "s3" ? "s4" : "s3"}-${l.id}-silver-b.jpg`]))} />
                 )}
                 {shownEffort && roomType === "kitchen" && (
                   <StyleLibrary looks={KITCHEN_STYLES} activeId={kitchenSelections.designStyle} onSelect={handleStyle} />
@@ -2548,18 +2549,13 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 )}
                 {/* The sample shows a ready-made example: said under the styles, so the styles come first */}
                 {sampleIsExample && (
-                  <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-charcoal/70">
-                      <span className="font-semibold text-charcoal">You&apos;re using our sample {roomName.toLowerCase()}.</span>{" "}
-                      {sampleId
-                        ? <>Pick a style below and tap <span className="font-semibold">Generate</span> to see it renovated instantly. To choose your own tiles and fittings, use your own photo.</>
-                        : <>Generate shows a ready-made example and doesn&apos;t apply your choices. Use your own photo to design with them.</>}
-                    </p>
+                  <p className="mt-5 text-center text-sm text-charcoal/55">
+                    {sampleId ? "Want it on your own bathroom?" : "This shows a ready-made example. Want your own choices?"}{" "}
                     <button type="button" onClick={tryOwnPhoto}
-                      className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-white shadow-warm-sm transition-all duration-200 hover:bg-terracotta-600">
-                      <Camera size={15} /> Use my own photo
+                      className="inline-flex items-center gap-1 font-bold text-terracotta underline underline-offset-2 hover:text-terracotta-600">
+                      <Camera size={13} /> Use my photo instead
                     </button>
-                  </div>
+                  </p>
                 )}
                 {shownEffort === "quick" && !sampleIsExample && (
                   <div className="mt-4 flex flex-col gap-1 rounded-2xl bg-sand-100/70 px-4 py-3 text-sm text-charcoal/70">
@@ -3112,7 +3108,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               <div className="flex items-center justify-between gap-3 pb-2 text-xs">
                 {hasPreview
                   ? <span className="font-semibold text-charcoal/55">Estimate <span className="font-bold text-charcoal tabular-nums">{liveEstimate}</span></span>
-                  : <span className="font-semibold text-charcoal/55">{sampleIsExample ? "Generate to see the example" : "Takes 20–30 seconds"}</span>}
+                  : <span className="font-semibold text-charcoal/55">{sampleIsExample ? "Ready in a few seconds · free" : "Takes 20–30 seconds"}</span>}
                 {freeLeftLabel && <span className="font-semibold text-charcoal/45">{freeLeftLabel}</span>}
               </div>
               {generateButton}
@@ -3222,6 +3218,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       <Camera size={16} /> Now upload my {roomName.toLowerCase()}
                     </button>
                   </div>
+                  {/* Most ad visitors aren't near their bathroom: let them do theirs later */}
+                  {!userStatus.userId && <FinishLater room={roomType} label="Not at home? Email me a link to do mine later" />}
                   <button type="button" onClick={() => {
                       // design this sample for real with their own tiles (signed out, it uses their free preview)
                       track("sample_next", { room: roomType, detail: "own tiles on sample" });

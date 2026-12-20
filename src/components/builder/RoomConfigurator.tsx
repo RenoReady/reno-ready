@@ -3015,9 +3015,6 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                           )}>
                           <div className="w-10 h-10 rounded-full shadow-warm-sm ring-1 ring-black/10" style={{ background: opt.swatchBg }} />
                           <p className={cn("text-[11px] font-bold", tapware === opt.id ? "text-terracotta" : "text-charcoal/70")}>{opt.label}</p>
-                          {opt.premium && (
-                            <span className="text-[9px] font-bold text-stone-400 bg-stone-100 px-1.5 py-0.5 rounded-full -mt-1">{opt.premium}</span>
-                          )}
                         </button>
                       ))}
                     </div>

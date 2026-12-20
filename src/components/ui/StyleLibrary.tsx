@@ -57,9 +57,6 @@ export default function StyleLibrary({ looks, activeId, onSelect }: StyleLibrary
               <div className={cn("flex-1 px-3 py-2.5", active && "bg-terracotta/5")}>
                 <p className={cn("text-sm font-bold leading-tight", active ? "text-terracotta" : "text-charcoal")}>{look.name}</p>
                 <p className="mt-0.5 text-[11px] leading-snug text-charcoal/50">{look.description}</p>
-                <p className={cn("mt-1.5 text-[10px] font-bold uppercase tracking-wider", look.premium > 0 ? "text-terracotta" : "text-emerald-700")}>
-                  {look.premium > 0 ? `+$${look.premium.toLocaleString("en-AU")} luxury detailing` : "No extra cost"}
-                </p>
               </div>
             </button>
           );

@@ -3676,6 +3676,10 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
           {...(authForPartner && { title: "Show your partner", message: <>Sign in to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
           {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
           returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
+          // Their own signed-out preview: if they won't sign in, they can still keep it by email (and we get the lead)
+          fallback={!exampleShown && hasPreview && !userStatus.userId && !authForDraft && !authForSampleSave
+            ? <EmailDesign estimate={shownEstimate} label="Not now? Email me this design instead" onSent={() => track("signin_shown", { detail: "emailed design instead" })} />
+            : undefined}
           onSuccess={() => {
             setShowAuthModal(false);
             if (authForSampleSave || authToDashboard) { setAuthForSampleSave(false); setAuthToDashboard(false); router.push("/account"); return; }

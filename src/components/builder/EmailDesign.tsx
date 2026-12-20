@@ -12,7 +12,12 @@ import { useBuilderStore } from "@/lib/store";
 import { toJpeg, watermarkImage } from "@/lib/watermark";
 import { suggestEmail } from "@/lib/emailCheck";
 
-export default function EmailDesign({ estimate }: { estimate: string | null }) {
+export default function EmailDesign({ estimate, label = "Not ready to sign in? Email it to me", onSent }: {
+  estimate: string | null;
+  /** The link that opens the form */
+  label?: string;
+  onSent?: () => void;
+}) {
   const [open,  setOpen]  = useState(false);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -32,7 +37,7 @@ export default function EmailDesign({ estimate }: { estimate: string | null }) {
     return (
       <button type="button" onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 self-start text-sm font-semibold text-charcoal/60 underline underline-offset-2 hover:text-terracotta">
-        <Mail size={14} /> Not ready to sign in? Email it to me
+        <Mail size={14} /> {label}
       </button>
     );
   }
@@ -60,6 +65,7 @@ export default function EmailDesign({ estimate }: { estimate: string | null }) {
       if (!res.ok || !data.ok) throw new Error(data.error ?? "We couldn't send that just now. Please try again.");
       setSentTo(to.trim());
       setState("sent");
+      onSent?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't send that just now. Please try again.");
       setState("idle");

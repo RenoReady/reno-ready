@@ -62,9 +62,11 @@ interface AuthModalProps {
   message?:  React.ReactNode;
   /** Page to land on after Google (e.g. "/account"); default: back to this page */
   returnTo?: string;
+  /** Shown under the sign-in options, e.g. "Not now? Email me this design" for a signed-out preview */
+  fallback?: React.ReactNode;
 }
 
-export default function AuthModal({ onSuccess, onClose, title, message, returnTo }: AuthModalProps) {
+export default function AuthModal({ onSuccess, onClose, title, message, returnTo, fallback }: AuthModalProps) {
   const overlayRef          = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
@@ -252,6 +254,10 @@ export default function AuthModal({ onSuccess, onClose, title, message, returnTo
           <p className="text-xs text-red-500 text-center -mt-2">{error}</p>
         )}
 
+        {/* Not ready to sign in: keep the design (and the lead) another way */}
+        {fallback && (
+          <div className="-mt-2 flex flex-col gap-2 border-t border-sand-200 pt-4">{fallback}</div>
+        )}
         {/* Trust */}
         <div className="flex items-center justify-center gap-2 text-xs text-charcoal/40">
           <ShieldCheck size={13} className="text-terracotta/60" />

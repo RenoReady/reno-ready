@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -1244,6 +1245,7 @@ async function readJson(res: Response): Promise<any> {
 }
 
 export default function RoomConfigurator({ room, embedded = false }: RoomConfiguratorProps) {
+  const [samplePhotoOpen, setSamplePhotoOpen] = useState(false);
   const router  = useRouter();
   // Top of the tool — each step change scrolls back here
   const topRef = useRef<HTMLDivElement>(null);
@@ -2431,7 +2433,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         {stage === "upload" && (
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
-            <StepCard step={1} {...(roomType === "bathroom" && { title: "Pick the bathroom most like yours", helper: "See it renovated in seconds, or upload yours for the real thing." })}>
+            <StepCard step={1} {...(roomType === "bathroom" && { title: "Pick the bathroom most like yours", helper: "Tap one below to see it renovated, or upload yours for the real thing." })}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
                 : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
@@ -2447,15 +2449,38 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               {/* Phones, on a sample: a small strip, so the styles are on the first screen (they've already seen the photo) */}
               {usingSample && roomPhotoUrl && (
                 <div className="flex items-center gap-3 rounded-2xl border border-sand-200 bg-white/70 p-2 pr-3 shadow-warm-sm lg:hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={roomPhotoUrl} alt={`Sample ${roomName.toLowerCase()}`} className="h-14 w-14 flex-shrink-0 rounded-xl object-cover" />
-                  <p className="min-w-0 flex-1 text-sm font-bold text-charcoal">Sample {roomName.toLowerCase()}</p>
+                  {/* People tap the photo to see it bigger, so it opens full-size */}
+                  <button type="button" onClick={() => setSamplePhotoOpen(true)} aria-label={`View the sample ${roomName.toLowerCase()} photo full-size`}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <span className="relative h-14 w-14 flex-shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={roomPhotoUrl} alt={`Sample ${roomName.toLowerCase()}`} className="h-14 w-14 rounded-xl object-cover" />
+                      <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-charcoal/70 text-white"><Maximize2 size={10} /></span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-charcoal">Sample {roomName.toLowerCase()}</span>
+                      <span className="block text-xs text-charcoal/50">Tap to view</span>
+                    </span>
+                  </button>
                   <button type="button" onClick={() => setRoomPhotoUrl(null)}
                     className="flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-terracotta hover:bg-terracotta/10">
                     <RotateCcw size={12} /> Change
                   </button>
                 </div>
               )}
+              {samplePhotoOpen && usingSample && roomPhotoUrl && createPortal((
+                <div role="dialog" aria-modal="true" aria-label={`Sample ${roomName.toLowerCase()}`}
+                  className="fixed inset-0 z-[300] flex items-center justify-center bg-black/[0.97] p-4 lg:hidden"
+                  onClick={() => setSamplePhotoOpen(false)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={roomPhotoUrl} alt={`Sample ${roomName.toLowerCase()}`} className="max-h-[80vh] max-w-full rounded-2xl object-contain" />
+                  <button type="button" onClick={() => setSamplePhotoOpen(false)} aria-label="Close"
+                    className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
+                    <X size={20} />
+                  </button>
+                  <p className="absolute inset-x-0 bottom-6 text-center text-sm font-semibold text-white/80">Pick a style below to see it renovated</p>
+                </div>
+              ), document.body)}
               <div className={cn("rounded-3xl border border-sand-200 bg-white/70 shadow-warm-sm p-3", usingSample && "hidden lg:block")}>
                 <div className="flex items-center justify-between gap-3 px-1 pb-2.5">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-charcoal/50">Your space</p>

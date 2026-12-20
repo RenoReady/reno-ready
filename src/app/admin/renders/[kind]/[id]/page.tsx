@@ -15,7 +15,7 @@ import { msAgo, requireAdmin } from "@/lib/adminData";
 import { createSupabaseServiceRoleClient, readStorageJson } from "@/lib/supabase/server";
 import { GENERATIONS_BUCKET, SIGNED_OUT_KEEP_DAYS, beforePath, detailsPath, type PreviewDetails } from "@/lib/generations";
 import { STEP_LABEL, type FunnelEvent, type FunnelStep } from "@/lib/funnel";
-import { DESIGN_STYLES, isDesignStyle } from "@/lib/designStyles";
+import { DESIGN_STYLES, STYLE_BATHROOM_FINISHES, isDesignStyle } from "@/lib/designStyles";
 import { isOwnEmail } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { PageHeader, Panel, Pill, fmtDateTime } from "../../../ui";
@@ -101,6 +101,22 @@ function choiceRows(obj: Record<string, unknown> | null): { label: string; value
   return rows;
 }
 
+/** A bathroom style fills in what they didn't pick (e.g. Warm Minimalist's finger tiles): show those too */
+function styleDefaults(d: PreviewDetails): { label: string; value: string }[] {
+  const sel = d.selections ?? {};
+  const style = sel.designStyle;
+  if (d.roomType !== "bathroom" || !isDesignStyle(style)) return [];
+  const fin = STYLE_BATHROOM_FINISHES[style];
+  const kept = Array.isArray(sel.keepExisting) ? (sel.keepExisting as unknown[]) : [];
+  const rows: { label: string; value: string }[] = [];
+  const from = ` (from ${DESIGN_STYLES[style].name}, not picked)`;
+  if (!sel.floorTile && !sel.floorFormat && !kept.includes("floor")) rows.push({ label: "Floor", value: fin.floor + from });
+  if (!sel.wallTile && !sel.wallFormat && !kept.includes("walls")) rows.push({ label: "Walls", value: fin.walls + from });
+  if (!sel.tapware && !kept.includes("tapware")) rows.push({ label: "Tapware", value: fin.tapware + from });
+  if (!sel.vanity && !kept.includes("vanity")) rows.push({ label: "Vanity", value: fin.vanity + from });
+  return rows;
+}
+
 const brisTime = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "Australia/Brisbane" });
 const gap = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 3_600_000)} h`);
 
@@ -134,7 +150,9 @@ export default async function PreviewDetailPage({ params }: { params: Promise<{ 
   const photoEvent = [...events].reverse().find((e) => e.step === "photo" && Date.parse(e.created_at) <= t + 5_000);
 
   const choices = details ? [
+    ...(details.estimate ? [{ label: "Estimate shown", value: details.estimate }] : []),
     ...choiceRows(details.selections), ...choiceRows(details.kitchenSelections), ...choiceRows(details.bedroomSelections), ...choiceRows(details.projectBrief),
+    ...styleDefaults(details),
   ] : [];
   const roomName = p.room[0].toUpperCase() + p.room.slice(1);
   // the random visitor id(s) Clarity knows them by (signed in, they may have used more than one device)

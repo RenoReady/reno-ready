@@ -187,7 +187,10 @@ function buildRoomPrompt(req: PromptInput): string {
     "  between them — minimum 90-degree separation maintained. Do not let them overlap or merge.",
     "- If a shower enclosure is present, the shower head must be positioned centrally within the",
     "  glass boundaries, never outside or above the glass panel.",
-    "- Any walk-in shower must have a continuous floor-to-ceiling glass panel to contain water.",
+    "- Any walk-in shower needs glass to contain water. If there is room for an open, doorless entry",
+    "  (an opening of roughly 800 mm or more beside a fixed panel), use one fixed frameless glass panel.",
+    "  If the shower space is too tight for that, use a frameless glass screen with a hinged glass door",
+    "  instead: clear, light and seamless, never a boxed-in cubicle or a narrow squeeze-in entry.",
     "- All fixtures (vanity, toilet, shower, appliances) must be fully grounded — no floating objects.",
     "",
     // ── Materials ────────────────────────────────────────────────────────────
@@ -215,7 +218,9 @@ function buildRoomPrompt(req: PromptInput): string {
     "the reference photo; any structural edge moved from its reference position; floating fixtures",
     "not touching floor or wall; shower heads positioned outside or above glass enclosure boundaries;",
     "vanity unit overlapping shower space; fixtures that appear to merge or share the same wall",
-    "position; distorted perspective or impossible geometry; any visible text, watermarks, or labels.",
+    "position; distorted perspective or impossible geometry; any visible text, watermarks, or labels;",
+    "busy mirror reflections (a mirror may show a soft, simple reflection of the room, never a second",
+    "shower, extra glass panels or fixtures that aren't in the room); a shower entry too narrow to walk through.",
   ].join("\n") : [
     // ── No-photo: generate from scratch ─────────────────────────────────────
     "ROOM TYPE: BATHROOM. This is strictly a BATHROOM renovation visualisation. Do NOT generate a kitchen, bedroom, or any other room type.",
@@ -228,7 +233,10 @@ function buildRoomPrompt(req: PromptInput): string {
     "- Position the vanity and shower in clearly separate zones with at least 90 degrees of",
     "  separation — they must not share the same wall or appear to overlap.",
     "- Render the shower head centrally within the glass enclosure, never outside the glass.",
-    "- The walk-in shower must have a continuous floor-to-ceiling glass panel on all open sides.",
+    "- The walk-in shower needs glass to contain water. If there is room for an open, doorless entry",
+    "  (an opening of roughly 800 mm or more beside a fixed panel), use one fixed frameless glass panel.",
+    "  If the shower space is too tight for that, use a frameless glass screen with a hinged glass door",
+    "  instead: clear, light and seamless, never a boxed-in cubicle or a narrow squeeze-in entry.",
     "- Every fixture (vanity, toilet, shower tray, fittings) must be fully grounded on a surface.",
     "",
     // ── Materials ─────────────────────────────────────────────────────────────
@@ -245,7 +253,8 @@ function buildRoomPrompt(req: PromptInput): string {
     "",
     // ── Negative prompt ────────────────────────────────────────────────────────
     "AVOID: floating fixtures; shower head outside glass boundaries; vanity overlapping shower;",
-    "impossible geometry; perspective distortion; any rendered text or labels in the scene.",
+    "impossible geometry; perspective distortion; any rendered text or labels in the scene;",
+    "busy mirror reflections of the shower or extra fixtures; a shower entry too narrow to walk through.",
   ].join("\n");
 
   // ── Tile style / layout ──────────────────────────────────────────────────
@@ -267,8 +276,8 @@ function buildRoomPrompt(req: PromptInput): string {
   // ── Structural change instructions ───────────────────────────
   const sc = selections.structuralChanges;
   const structuralLines: string[] = [];
-  if (sc?.removeBathtub)   structuralLines.push("PERMITTED structural change: remove the existing bathtub and replace the space with clean wall tiles.");
-  if (sc?.addWalkinShower) structuralLines.push("PERMITTED structural change: add a frameless walk-in shower with a fixed glass panel in the available space.");
+  if (sc?.removeBathtub)   structuralLines.push("PERMITTED structural change: remove the existing bathtub completely, including its taps, spout and any bath tapware on the wall (cap the plumbing behind the tiles), and replace the space with clean wall tiles and floor. No bath tapware may remain.");
+  if (sc?.addWalkinShower) structuralLines.push("PERMITTED structural change: add a walk-in shower in the available space. Use one fixed frameless glass panel with an open, doorless entry if there is room for a comfortable walk-in (an opening of roughly 800 mm or more); if the space is too tight, use a frameless glass screen with a hinged glass door so it still looks open and seamless.");
   if (sc?.replaceToilet)   structuralLines.push("PERMITTED structural change: replace the existing toilet with a modern wall-hung rimless toilet suite.");
   if (sc?.inWallCistern)   structuralLines.push("PERMITTED structural change: install an in-wall concealed cistern — wall-hung pan with no visible cistern.");
   if (sc?.showerNiche === "single")

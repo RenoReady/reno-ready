@@ -40,6 +40,8 @@ export const dynamic = "force-dynamic";
 
 // ── Types ──────────────────────────────────────────────────────────
 interface GenerateRequest {
+  /** The estimate the client was shown for these choices (for the admin's preview page) */
+  estimate?: string | null;
   /** Optional base-64 data URL of the uploaded room photo */
   imageBase64?: string | null;
   /** "refine": a surgical edit of an existing render using the client's prompt (Not quite right?) */
@@ -146,6 +148,7 @@ function detailsFor(req: GenerateRequest, modelDetail: string | null | undefined
     prompt: promptFor(req),
     modelDetail: modelDetail ?? null,
     tookMs: Date.now() - started,
+    estimate: typeof req.estimate === "string" ? req.estimate.slice(0, 40) : null,
   };
 }
 

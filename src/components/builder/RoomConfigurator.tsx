@@ -9,7 +9,7 @@ import {
   CheckCircle2, X, Maximize2, Minimize2, ArrowLeftRight,
   RotateCcw, Loader2, AlertCircle, ArrowRight, Zap,
   ShieldCheck, BarChart2, Wrench, MessageSquare, Download,
-  ClipboardList, TriangleAlert, Lightbulb,
+  ClipboardList, TriangleAlert, Lightbulb, Calculator,
   ChevronLeft, ChevronRight, Check, MapPin, ArrowLeft, ThumbsUp, Lock, LayoutGrid, Link2, Pencil, HardHat, Heart,
 } from "lucide-react";
 import AuthModal, { isAuthed, markAuthed } from "@/components/auth/AuthModal";
@@ -3208,6 +3208,18 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               />
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
                 <div className="flex flex-col gap-5">
+                  {/* Ballpark from the site's Brisbane cost guide (full strip-out, medium bathroom, src/app/costs/guides.ts),
+                      plus the luxury style's premium, so it matches what the estimate adds */}
+                  <div className="flex items-start gap-3 rounded-2xl border border-sand-200 bg-white/70 px-4 py-3">
+                    <Calculator size={18} className="mt-0.5 flex-shrink-0 text-terracotta" />
+                    <p className="text-sm leading-relaxed text-charcoal/70">
+                      A full renovation like this in Brisbane usually costs{" "}
+                      <span className="font-bold text-charcoal tabular-nums">
+                        {designStyle === "luxurious-traditional" ? "$22,000–$32,000" : "$18,000–$28,000"}
+                      </span>.{" "}
+                      Upload yours for an itemised estimate for your bathroom.
+                    </p>
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <button type="button" onClick={() => void chooseNext("save")}
                       className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-3 py-4 text-sm font-bold text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">

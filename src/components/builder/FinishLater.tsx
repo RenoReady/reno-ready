@@ -12,7 +12,7 @@ import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import type { RoomType } from "@/lib/roomTypes";
 import { suggestEmail } from "@/lib/emailCheck";
 
-export default function FinishLater({ room }: { room: RoomType }) {
+export default function FinishLater({ room, label = "Not at home right now? Email me the link" }: { room: RoomType; label?: string }) {
   const [open,  setOpen]  = useState(false);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -32,7 +32,7 @@ export default function FinishLater({ room }: { room: RoomType }) {
     return (
       <button type="button" onClick={() => setOpen(true)}
         className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sand-200 bg-white/70 px-4 py-3 text-sm font-bold text-charcoal/75 transition-colors hover:border-terracotta/50 hover:text-charcoal">
-        <Mail size={16} className="text-terracotta" /> Not at home right now? Email me the link
+        <Mail size={16} className="text-terracotta" /> {label}
       </button>
     );
   }

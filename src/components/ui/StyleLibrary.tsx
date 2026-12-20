@@ -15,9 +15,11 @@ interface StyleLibraryProps {
   looks:     StyleLook[];
   activeId?: string | null;
   onSelect:  (id: string) => void;
+  /** A finished-room photo per style id, shown on the card instead of the swatches */
+  photos?:   Record<string, string>;
 }
 
-export default function StyleLibrary({ looks, activeId, onSelect }: StyleLibraryProps) {
+export default function StyleLibrary({ looks, activeId, onSelect, photos }: StyleLibraryProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
@@ -42,10 +44,15 @@ export default function StyleLibrary({ looks, activeId, onSelect }: StyleLibrary
                   : "border-sand-200 bg-white/70 hover:border-terracotta/40 hover:shadow-warm-sm",
               )}
             >
-              <div className="relative h-20 sm:h-24">
-                <div className="absolute inset-x-0 top-0 h-[62%]" style={{ background: look.top }} />
-                <div className="absolute inset-x-0 bottom-0 h-[38%] border-t border-black/10" style={{ background: look.bottom }} />
-                {look.dot && (
+              <div className={cn("relative", photos?.[look.id] ? "h-28 sm:h-32" : "h-20 sm:h-24")}>
+                {photos?.[look.id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photos[look.id]} alt={`${look.name} bathroom`} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                ) : (<>
+                  <div className="absolute inset-x-0 top-0 h-[62%]" style={{ background: look.top }} />
+                  <div className="absolute inset-x-0 bottom-0 h-[38%] border-t border-black/10" style={{ background: look.bottom }} />
+                </>)}
+                {look.dot && !photos?.[look.id] && (
                   <span className="absolute bottom-2 right-2 h-6 w-6 rounded-full ring-2 ring-white shadow-warm-sm" style={{ background: look.dot }} />
                 )}
                 {active && (

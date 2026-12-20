@@ -59,6 +59,8 @@ export interface PreviewDetails {
   /** Which model, and anything it reported */
   modelDetail: string | null;
   tookMs: number | null;
+  /** The estimate shown to them for these choices (previews from 21 Dec 2026) */
+  estimate?: string | null;
 }
 
 export const beforePath  = (imagePath: string) => `${imagePath}.before.webp`;

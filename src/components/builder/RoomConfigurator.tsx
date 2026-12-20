@@ -1849,6 +1849,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     setSelectedRegion(zone.charAt(0).toUpperCase() + zone.slice(1));
   }, []);
 
+  const estimateRef = useRef<string | null>(null);
   const executeGenerate = useCallback(async (count: number = 1) => {
     const showExample = usingSample && !sampleCustom && count === 1;
     track("generate", { room: useBuilderStore.getState().roomType, ...(showExample && { detail: "sample example" }) });
@@ -1943,6 +1944,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(variation && { variation }),
+          estimate:          estimateRef.current,
           imageBase64:       store.roomPhotoUrl,
           layoutTemplate:    store.roomPhotoUrl ? null : store.layoutTemplate,
           projectBrief:      store.projectBrief,
@@ -2316,6 +2318,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
     const lo = Math.round((est * 0.88 + brief) / 500) * 500, hi = Math.round((est * 1.12 + brief) / 500) * 500;
     return lo === hi ? formatAUD(lo) : `${formatAUD(lo)}–${formatAUD(hi)}`;
   })();
+  // sent with each preview so the admin can see the estimate they were shown
+  useEffect(() => { estimateRef.current = liveEstimate !== formatAUD(0) ? liveEstimate : null; }, [liveEstimate]);
 
   // Autosave the design: on this device always, to the account once signed in
   // An estimate worth showing elsewhere: there's a preview and something is priced

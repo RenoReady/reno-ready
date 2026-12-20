@@ -192,6 +192,8 @@ function buildRoomPrompt(req: PromptInput): string {
     "  If the shower space is too tight for that, use a frameless glass screen with a hinged glass door",
     "  instead: clear, light and seamless, never a boxed-in cubicle or a narrow squeeze-in entry.",
     "- All fixtures (vanity, toilet, shower, appliances) must be fully grounded — no floating objects.",
+    "- The vanity mirror goes on the wall directly above the vanity basin, never on a side wall or beside the shower.",
+    "- Shower glass is clear: reflections on the glass are faint, with no mirror, light or fixture reflected in it.",
     "",
     // ── Materials ────────────────────────────────────────────────────────────
     "─── MATERIAL CHANGES TO APPLY (within the existing spatial layout) ───",
@@ -238,6 +240,7 @@ function buildRoomPrompt(req: PromptInput): string {
     "  If the shower space is too tight for that, use a frameless glass screen with a hinged glass door",
     "  instead: clear, light and seamless, never a boxed-in cubicle or a narrow squeeze-in entry.",
     "- Every fixture (vanity, toilet, shower tray, fittings) must be fully grounded on a surface.",
+    "- The vanity mirror goes directly above the vanity basin. Shower glass is clear, with only faint reflections.",
     "",
     // ── Materials ─────────────────────────────────────────────────────────────
     keep("floor")   ? keepLine("Floor surface", "floor tiles") : `Floor surface: ${floorDesc}.`,
@@ -276,7 +279,7 @@ function buildRoomPrompt(req: PromptInput): string {
   // ── Structural change instructions ───────────────────────────
   const sc = selections.structuralChanges;
   const structuralLines: string[] = [];
-  if (sc?.removeBathtub)   structuralLines.push("PERMITTED structural change: remove the existing bathtub completely, including its taps, spout and any bath tapware on the wall (cap the plumbing behind the tiles), and replace the space with clean wall tiles and floor. No bath tapware may remain.");
+  if (sc?.removeBathtub)   structuralLines.push("PERMITTED structural change: remove the existing bathtub completely, including its tiled surround, hob or ledge, its taps, spout and any bath tapware on the wall (cap the plumbing behind the tiles). Extend the floor tiles into that space and tile the wall behind it cleanly. No bath, bath surround or bath tapware may remain.");
   if (sc?.addWalkinShower) structuralLines.push("PERMITTED structural change: add a walk-in shower in the available space. Use one fixed frameless glass panel with an open, doorless entry if there is room for a comfortable walk-in (an opening of roughly 800 mm or more); if the space is too tight, use a frameless glass screen with a hinged glass door so it still looks open and seamless.");
   if (sc?.replaceToilet)   structuralLines.push("PERMITTED structural change: replace the existing toilet with a modern wall-hung rimless toilet suite.");
   if (sc?.inWallCistern)   structuralLines.push("PERMITTED structural change: install an in-wall concealed cistern — wall-hung pan with no visible cistern.");

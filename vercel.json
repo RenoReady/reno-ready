@@ -1,4 +1,5 @@
 {
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)marketing'",
   "crons": [
     { "path": "/api/cron/draft-reminders", "schedule": "0 23 * * *" }
   ]

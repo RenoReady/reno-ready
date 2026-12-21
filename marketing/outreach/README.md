@@ -75,6 +75,8 @@ After ~25 businesses with v1/v2: about 12% clicked, nobody replied. Interest is 
 - Anyone who clicks: they get the v3 "your own job, mocked up" email instead of the standard follow-up, and Braiden calls them if their number is listed.
 
 ## After the first email
+Changes that only touch marketing/ don't trigger a Vercel build (vercel.json ignoreCommand), so they don't use up deployment storage.
+
 Post-call emails, meeting invites, confirmations, texts, reschedules, replies and the January A/B/C test: `templates.md`.
 
 ## Making mock-ups from Claude (scripts/reno-render.ts)

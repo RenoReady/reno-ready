@@ -150,6 +150,9 @@ export default async function PreviewDetailPage({ params }: { params: Promise<{ 
   const photoEvent = [...events].reverse().find((e) => e.step === "photo" && Date.parse(e.created_at) <= t + 5_000);
 
   const choices = details ? [
+    ...(details.answers?.plan ? [{ label: "Their plan", value: details.answers.plan }] : []),
+    ...(details.answers?.timing ? [{ label: "Hoping to start", value: details.answers.timing }] : []),
+    ...(details.answers?.budget ? [{ label: "Their budget", value: details.answers.budget }] : []),
     ...(details.estimate ? [{ label: "Estimate shown", value: details.estimate }] : []),
     ...choiceRows(details.selections), ...choiceRows(details.kitchenSelections), ...choiceRows(details.bedroomSelections), ...choiceRows(details.projectBrief),
     ...styleDefaults(details),

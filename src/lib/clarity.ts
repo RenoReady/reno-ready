@@ -72,5 +72,12 @@ export function clarityForStep(step: string, data: { room?: string | null; detai
     case "feedback":      clarityValue("feedback", d.split(":")[0]); break;
     case "partner_share": clarityReached("shared with partner"); break;
     case "stopped_why":   clarityReached("said why they stopped"); break;
+    case "quiz": {
+      // "plan: Renovating soon" → tag plan = Renovating soon; "finished questions" / "skipped at…" → reached
+      const m = /^(plan|start|budget): (.+)$/.exec(d);
+      if (m) clarityValue(m[1], m[2]);
+      else clarityReached(d.startsWith("skipped") ? "skipped questions" : "answered questions");
+      break;
+    }
   }
 }

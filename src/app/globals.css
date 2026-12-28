@@ -103,6 +103,14 @@
     .cta-attention { animation: none; outline: 3px solid #D27D5E; outline-offset: 3px; }
   }
 
+  /* Quick questions: each new question slides in */
+  @keyframes quiz-in {
+    from { opacity: 0; transform: translateX(18px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .quiz-in { animation: quiz-in 0.28s ease-out both; }
+  @media (prefers-reduced-motion: reduce) { .quiz-in { animation: none; } }
+
   /* Subtle grain overlay for premium feel */
   .grain {
     position: relative;

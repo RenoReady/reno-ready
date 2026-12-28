@@ -61,6 +61,8 @@ export interface PreviewDetails {
   tookMs: number | null;
   /** The estimate shown to them for these choices (previews from 21 Dec 2026) */
   estimate?: string | null;
+  /** Their answers to the bathroom quick questions (plan, timing, budget) */
+  answers?: Record<string, string> | null;
 }
 
 export const beforePath  = (imagePath: string) => `${imagePath}.before.webp`;

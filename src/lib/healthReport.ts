@@ -70,6 +70,8 @@ export interface HealthSummary {
   pageErrors: { message: string; people: number }[];
   /** The home-screen guide in the last 24 hours: people per outcome (shown, opened, not now, installed…) */
   homeScreen: { what: string; people: number }[];
+  /** Bathroom quick questions in the last 24 hours: people per answer ("plan: Renovating soon", "finished questions"…) */
+  quiz: { what: string; people: number }[];
   money: MoneySnapshot | { error: string };
   /** People who had their design emailed to them ("Email it to me"), last 24 hours */
   emailLeads: { email: string; room: string | null; estimate: string | null; source?: string | null }[];
@@ -189,6 +191,16 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
       }
       return [...m].map(([what, who]) => ({ what, people: who.size })).sort((a, b) => b.people - a.people);
     })(),
+    quiz: (() => {
+      const m = new Map<string, Set<string>>();
+      for (const p of people) for (const e of p.events) if (e.step === "quiz" && e.detail) {
+        const what = /^skipped/.test(e.detail) ? "skipped the questions" : e.detail;
+        if (!m.has(what)) m.set(what, new Set());
+        m.get(what)!.add(p.key);
+      }
+      const order = (w: string) => (w.startsWith("plan") ? 0 : w.startsWith("start") ? 1 : w.startsWith("budget") ? 2 : 3);
+      return [...m].map(([what, who]) => ({ what, people: who.size })).sort((a, b) => order(a.what) - order(b.what) || b.people - a.people);
+    })(),
     money: await moneySnapshot(ADMIN_EMAIL, now - DAY),
     emailLeads: await recentEmailLeads(since),
   };
@@ -257,6 +269,7 @@ export function healthEmail(h: HealthSummary) {
     ${h.failures.length ? `<p style="margin:10px 0 0;font-size:12px;color:#B42318;">Errors: ${h.failures.map(esc).join(" · ")}</p>` : ""}
     <p style="margin:20px 0 6px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6B7480;">How far people got</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${funnelRows}</table>
+    ${h.quiz.length ? `${heading("Quick questions (bathroom)")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.quiz.map((r) => row(esc(r.what), r.people)).join("")}</table>` : ""}
     ${h.homeScreen.length ? `${heading("Home-screen guide")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.homeScreen.map((r) => row(esc(r.what), r.people)).join("")}</table>` : ""}
     ${h.pageErrors.length ? `${heading("Page errors")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.pageErrors.map((r) => row(esc(r.message.slice(0, 140)), r.people)).join("")}</table>` : ""}
     ${h.stopped.length ? `${heading("Why people stopped (added a photo, no preview)")}<table style="width:100%;border-collapse:collapse;font-size:14px;">${h.stopped.map((r) => row(esc(r.reason), r.people)).join("")}</table>` : ""}
@@ -280,6 +293,7 @@ export function healthEmail(h: HealthSummary) {
     ...(h.emailLeads.length ? [`New email leads (${h.emailLeads.length}):`, ...h.emailLeads.map((l) => `  ${l.email} (${leadLabel(l)})`), ""] : []),
     "error" in h.money ? `Stripe: ${h.money.error}`
       : `Money: ${h.money.newPayments} new payments (${formatAUD(h.money.newRevenue / 100)}) · ${h.money.active} active subscriptions · MRR ${formatAUD(h.money.mrr / 100)} · ${h.money.cancelled} cancelled`, "",
+    ...(h.quiz.length ? ["Quick questions (bathroom):", ...h.quiz.map((r) => `  ${r.what}: ${r.people}`), ""] : []),
     ...(h.homeScreen.length ? ["Home-screen guide:", ...h.homeScreen.map((r) => `  ${r.what}: ${r.people}`), ""] : []),
     ...(h.pageErrors.length ? ["Page errors (people):", ...h.pageErrors.map((r) => `  ${r.message.slice(0, 140)}: ${r.people}`), ""] : []),
     ...(h.stopped.length ? ["Why people stopped (added a photo, no preview):", ...h.stopped.map((r) => `  ${r.reason}: ${r.people}`), ""] : []),

@@ -30,6 +30,7 @@ import PaywallModal, { type PaywallReason } from "@/components/ui/PaywallModal";
 import StoppedWhy from "@/components/ui/StoppedWhy";
 import PreviewFeedback from "@/components/builder/PreviewFeedback";
 import { EFFORT_KEY, type Effort } from "@/components/builder/EffortPicker";
+import QuickQuestions, { quizAnswers, quizDone } from "@/components/builder/QuickQuestions";
 import { type SampleNext } from "@/components/builder/SampleNextSteps";
 import PreviewWatermark from "@/components/ui/PreviewWatermark";
 import { downloadImage, toJpeg } from "@/lib/watermark";
@@ -1245,6 +1246,8 @@ async function readJson(res: Response): Promise<any> {
 
 export default function RoomConfigurator({ room, embedded = false }: RoomConfiguratorProps) {
   const [samplePhotoOpen, setSamplePhotoOpen] = useState(false);
+  // Bathroom: three quick questions before the photo (null until we've checked this browser)
+  const [quizOpen, setQuizOpen] = useState<boolean | null>(null);
   const router  = useRouter();
   // Top of the tool — each step change scrolls back here
   const topRef = useRef<HTMLDivElement>(null);
@@ -1471,7 +1474,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // their own photo, or picking their own tiles on a sample, gets every option (Get it perfect)
   const shownEffort: Effort = sampleIsExample ? "quick" : "detailed";
   const showFinishes = shownEffort === "detailed";
-  const showScope = shownEffort === "detailed";
+  // Bathroom: style, floor, walls and tapware first; size, layout, vanity, lighting and budget behind "More options"
+  const [moreOptions, setMoreOptions] = useState(false);
+  const bathMore = roomType !== "bathroom" || moreOptions || sampleCustom;
+  const showScope = shownEffort === "detailed" && bathMore;
+  // Bathroom: ask the quick questions once per browser (answered or skipped), before the photo
+  useEffect(() => { setQuizOpen(roomType === "bathroom" && !quizDone()); }, [roomType]);
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
   const askToSave = useCallback(async (toDashboard = false) => {
     if (!toDashboard) markResumePreviewAfterAuth();
@@ -1945,6 +1953,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         body: JSON.stringify({
           ...(variation && { variation }),
           estimate:          estimateRef.current,
+          answers:           quizAnswers(),
           imageBase64:       store.roomPhotoUrl,
           layoutTemplate:    store.roomPhotoUrl ? null : store.layoutTemplate,
           projectBrief:      store.projectBrief,
@@ -2436,11 +2445,17 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         {stage === "upload" && (
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
-            <StepCard step={1} {...(roomType === "bathroom" && { title: "Pick the bathroom most like yours", helper: "Tap one below to see it renovated, or upload yours for the real thing." })}>
+            {quizOpen && !entry && !handoffToken ? (
+              <QuickQuestions onDone={() => { setQuizOpen(false); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+            ) : quizOpen === null && roomType === "bathroom" && !entry && !handoffToken ? (
+              <div className="h-[420px] animate-pulse rounded-3xl bg-white/60" aria-hidden />
+            ) : (
+            <StepCard step={1} {...(roomType === "bathroom" && { title: "Now, snap your bathroom", helper: "Your actual room, renovated in about 30 seconds, with a Brisbane price range." })}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
                 : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
             </StepCard>
+            )}
           </div>
         )}
 
@@ -2516,7 +2531,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
             </aside>
 
             <div className="lg:order-1 flex flex-col gap-5 min-w-0">
-              <StepCard step={2} {...(sampleIsExample && { title: "Pick your look", helper: "Choose a style and tap colour, then see it done." })}>
+              <StepCard step={2} {...(sampleIsExample ? { title: "Pick your look", helper: "Choose a style and tap colour, then see it done." } : roomType === "bathroom" && !bathMore ? { title: "Design your new bathroom", helper: "4 quick picks: style, floor, walls and tapware. Skip any and we'll match it to your style." } : {})}>
                 {/* Step-by-step guidance: say what they've done and the one next thing */}
                 {shownEffort && !hasPreview && !sampleIsExample && (
                   <p className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-900">
@@ -2525,6 +2540,31 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       : <><span className="font-bold">Nice photo!</span> Now pick a look below{activeStyle && isDesignStyle(activeStyle) ? <>, or tap <span className="font-bold">Generate</span> to see it in {DESIGN_STYLES[activeStyle].name}</> : null}.</>}
                   </p>
                 )}
+                {roomType === "bathroom" && !sampleIsExample && (() => {
+                  const picks = [
+                    { label: "Style", done: !!designStyle },
+                    { label: "Floor", done: !!(floorFormat || floorTile || isKept(keepExisting, "floor")) },
+                    { label: "Walls", done: !!(wallFormat || wallTile || isKept(keepExisting, "walls")) },
+                    { label: "Tapware", done: !!(tapware || isKept(keepExisting, "tapware")) },
+                  ];
+                  const n = picks.filter((x) => x.done).length;
+                  return (
+                    <div className="mb-5 flex flex-col gap-2">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="uppercase tracking-[0.14em] text-charcoal/50">Your design</span>
+                        <span className={n === 4 ? "text-emerald-700" : "text-charcoal/55"}>{n === 4 ? "All set: tap Generate" : `${n} of 4 picked`}</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {picks.map((x) => (
+                          <div key={x.label} className="flex flex-col gap-1">
+                            <span className={cn("h-1.5 rounded-full transition-colors duration-300", x.done ? "bg-terracotta" : "bg-sand-200")} />
+                            <span className={cn("text-[11px] font-semibold", x.done ? "text-charcoal" : "text-charcoal/40")}>{x.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
                 {shownEffort && roomType === "bathroom" && (
                   <StyleLibrary looks={BATHROOM_STYLES} activeId={designStyle} onSelect={handleStyle}
                     // each look shown finished on a DIFFERENT sample bathroom, so it doesn't give away their result
@@ -2574,6 +2614,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 {showScope && (<>
                 {/* Scope first: the big cost drivers (size, layout and plumbing, strip-out or refresh,
                     structural work) come straight after the style, before any finishes */}
+                <div id="design-scope" className="scroll-mt-28" />
                 <GroupHeading title="Scope & layout" hint="Set the big-ticket items first. They drive most of the cost and shape your builder brief." />
                 {roomType === "bathroom" && (<>
                   {/* 0. Bathroom Size */}
@@ -2987,8 +3028,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     )}
                   </SidebarSection>
 
-                  {/* 5. Vanity */}
-                  <SidebarSection icon={Layers} title="Vanity Style">
+                  {/* 5. Vanity (More options) */}
+                  {bathMore && <SidebarSection icon={Layers} title="Vanity Style">
                     <div className="grid grid-cols-2 gap-3">
                       {VANITY_OPTIONS.map((opt) => (
                         <button key={opt.id} onClick={() => setVanity(vanity === opt.id ? null : opt.id as VanityType)} aria-pressed={vanity === opt.id}
@@ -3002,7 +3043,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                         </button>
                       ))}
                     </div>
-                  </SidebarSection>
+                  </SidebarSection>}
 
                   {/* 6. Tapware */}
                   <SidebarSection icon={Droplets} title="Tapware Finish">
@@ -3019,8 +3060,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       ))}
                     </div>
                   </SidebarSection>
-                  {/* 8. Lighting & Electrical */}
-                  <SidebarSection icon={Lightbulb} title="Lighting & Electrical">
+                  {/* 8. Lighting & Electrical (More options) */}
+                  {bathMore && <SidebarSection icon={Lightbulb} title="Lighting & Electrical">
                     <div className="flex flex-col gap-2">
                       {LIGHTING_OPTIONS.map((opt) => {
                         const active = lightingOption === opt.id;
@@ -3053,7 +3094,21 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                         Prices include supply + estimated electrician labour. Marvel 3-in-1 from BDW Quote #235561.
                       </p>
                     </div>
-                  </SidebarSection>
+                  </SidebarSection>}
+
+                  {/* Keen? Everything else, one tap away */}
+                  {!bathMore && (
+                    <button type="button"
+                      onClick={() => { setMoreOptions(true); track("effort", { room: roomType, detail: "more options" }); setTimeout(() => document.getElementById("design-scope")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }}
+                      className="group flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-sand-300 bg-white/60 px-4 py-3.5 text-left transition-colors hover:border-terracotta/50 hover:bg-terracotta/5">
+                      <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-sand-100 text-charcoal/70 group-hover:bg-terracotta/10 group-hover:text-terracotta"><SlidersHorizontal size={18} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-charcoal">More options <span className="font-normal text-charcoal/45">(optional)</span></span>
+                        <span className="block text-xs text-charcoal/55">Room size, walk-in shower, removing the bath, vanity, lighting and budget</span>
+                      </span>
+                      <ArrowRight size={16} className="flex-shrink-0 text-terracotta transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  )}
 
                 </>)}
                 {roomType === "kitchen" && (<>

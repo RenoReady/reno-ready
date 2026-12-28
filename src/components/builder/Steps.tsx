@@ -313,6 +313,35 @@ function PhoneHandoff({ room, onPhoto }: { room: RoomType; onPhoto?: (photo: str
   );
 }
 
+/** Bathroom Step 1: "Not at home? Pick one like yours" opens the five sample bathrooms */
+function SamplesFallback({ onSample, busy }: { onSample: (id?: SampleId) => void; busy: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sand-200 bg-white/70 px-4 py-3 text-sm font-bold text-charcoal/75 transition-colors hover:border-terracotta/50 hover:text-charcoal">
+        <ImagePlus size={16} className="text-terracotta" /> Not at home? Try one like yours
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-sand-200 bg-white/70 p-3">
+      <p className="px-1 text-sm font-bold text-charcoal">Pick the bathroom most like yours</p>
+      <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
+        {BATHROOM_SAMPLES.map((smp) => (
+          <button key={smp.id} type="button" onClick={() => onSample(smp.id)} disabled={busy}
+            className="group w-[29%] min-w-[96px] flex-shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-sand-200 bg-white text-left transition-all hover:border-terracotta/60 disabled:opacity-60 sm:w-[19%]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={sampleBefore("bathroom", smp.id)} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform group-hover:scale-105" />
+            <span className="block px-2 py-1.5 text-[11px] font-bold leading-tight text-charcoal">{smp.label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="px-1 text-xs text-charcoal/50">See it renovated in seconds. It won&apos;t use your free preview. For your real price, use your own photo.</p>
+    </div>
+  );
+}
+
 export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onPhoneHandoff, busy, error }: {
   room:     RoomType;
   onFile:   (file: File) => void;
@@ -329,37 +358,17 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
   const [dragging, setDragging] = useState(false);
   const name = ROOM_NAME[room];
 
-  // Bathroom: the samples come first (what most people tap), then their own photo "for best results"
+  // Bathroom: their own photo first (the real thing). Not at home? A sample like theirs, then "email me the link".
   if (room === "bathroom") {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2.5">
-          <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
-            {BATHROOM_SAMPLES.map((smp) => (
-              <button key={smp.id} type="button" onClick={() => onSample(smp.id)} disabled={busy}
-                className="group w-[29%] min-w-[96px] flex-shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-sand-200 bg-white/70 text-left transition-all hover:border-terracotta/60 disabled:opacity-60 sm:w-[19%]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sampleBefore("bathroom", smp.id)} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform group-hover:scale-105" />
-                <span className="block px-2 py-1.5 text-[11px] font-bold leading-tight text-charcoal">{smp.label}</span>
-              </button>
-            ))}
-          </div>
-          <p className="text-center text-xs text-charcoal/50">Tap one to see it renovated in seconds. It won&apos;t use your free preview.</p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-sand-200" />
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-terracotta">For best results</span>
-          <span className="h-px flex-1 bg-sand-200" />
-        </div>
-
       <label
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) onFile(f); }}
         className={cn(
-          "group relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl border-[3px] border-dashed px-6 py-8 text-center transition-all duration-200 sm:min-h-[320px]",
-          dragging ? "border-terracotta bg-terracotta/10" : "border-charcoal/45 bg-white hover:border-terracotta hover:bg-terracotta/5",
+          "group relative flex min-h-[230px] cursor-pointer flex-col items-center justify-center gap-4 overflow-hidden rounded-3xl border-[3px] border-dashed px-6 py-8 text-center transition-all duration-200 sm:min-h-[320px]",
+          dragging ? "border-terracotta bg-terracotta/10" : "border-terracotta/60 bg-gradient-to-b from-white to-terracotta/5 hover:border-terracotta hover:bg-terracotta/5",
           busy && "pointer-events-none opacity-70",
         )}
       >
@@ -367,26 +376,26 @@ export function PhotoStart({ room, onFile, onSample, sampleIsExample = true, onP
         <input type="file" accept="image/*" className="sr-only"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
         <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-terracotta text-white shadow-warm-lg transition-transform group-hover:scale-105">
-          {busy ? <Loader2 size={28} className="animate-spin" /> : <ImagePlus size={28} />}
+          {busy ? <Loader2 size={28} className="animate-spin" /> : <Camera size={28} />}
         </span>
         <span className="flex flex-col gap-1.5">
-          <span className="text-xl font-bold text-charcoal sm:text-2xl">Upload a photo of your {name}</span>
+          <span className="text-xl font-bold text-charcoal sm:text-2xl">Snap your {name}</span>
           <span className="hidden text-sm text-charcoal/55 sm:inline">
-            Drag it here, or <span className="font-semibold text-terracotta">choose a photo</span>
+            Drag a photo here, or <span className="font-semibold text-terracotta">choose one</span>
           </span>
           <span className="text-sm text-charcoal/55">
             Any photo works, even an old one from your camera roll. Mess doesn&apos;t matter: we tidy it up in the design.
           </span>
         </span>
-        <span className="inline-flex items-center gap-2 rounded-2xl bg-charcoal px-6 py-3.5 text-base font-bold text-white sm:hidden">
+        <span className="inline-flex items-center gap-2 rounded-2xl bg-charcoal px-6 py-3.5 text-base font-bold text-white shadow-warm sm:hidden">
           <Camera size={18} /> Take or choose photo
         </span>
       </label>
 
-
         {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
 
-        {/* Not at home (most ad visitors are scrolling on the couch): send the link, come back later */}
+        {/* Not at home (most ad visitors are on the couch): a sample like theirs, or the link for later */}
+        <SamplesFallback onSample={onSample} busy={busy} />
         <FinishLater room={room} />
 
         {/* Desktop only: take the photo on their phone */}

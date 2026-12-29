@@ -194,7 +194,7 @@ export async function healthSummary(now = Date.now()): Promise<HealthSummary> {
     quiz: (() => {
       const m = new Map<string, Set<string>>();
       for (const p of people) for (const e of p.events) if (e.step === "quiz" && e.detail) {
-        const what = /^skipped/.test(e.detail) ? "skipped the questions" : e.detail;
+        const what = /^skipped/.test(e.detail) ? "skipped the questions" : /^went to an example/.test(e.detail) ? "went straight to an example" : e.detail;
         if (!m.has(what)) m.set(what, new Set());
         m.get(what)!.add(p.key);
       }

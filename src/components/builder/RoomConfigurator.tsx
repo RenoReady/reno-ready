@@ -2446,7 +2446,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
             {quizOpen && !entry && !handoffToken ? (
-              <QuickQuestions onDone={() => { setQuizOpen(false); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+              <QuickQuestions onDone={() => { setQuizOpen(false); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} onExample={() => { setQuizOpen(false); void handleSample("s3"); }} />
             ) : quizOpen === null && roomType === "bathroom" && !entry && !handoffToken ? (
               <div className="h-[420px] animate-pulse rounded-3xl bg-white/60" aria-hidden />
             ) : (

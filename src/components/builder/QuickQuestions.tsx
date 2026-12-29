@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Hammer, CalendarClock, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Hammer, CalendarClock, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/track";
 
@@ -50,7 +50,12 @@ const QUESTIONS = [
   },
 ];
 
-export default function QuickQuestions({ onDone }: { onDone: () => void }) {
+/**
+ * onExample: the "just show me one" escape on question 1. Facebook visitors who
+ * only want a quick look were leaving at the first question (0 of 47 on 28-29 Dec),
+ * so they can jump straight to a sample bathroom renovated instead.
+ */
+export default function QuickQuestions({ onDone, onExample }: { onDone: () => void; onExample?: () => void }) {
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -83,6 +88,12 @@ export default function QuickQuestions({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
+  const example = () => {
+    save({ ...answers, skipped: true });
+    track("quiz", { room: "bathroom", detail: `went to an example at question ${step + 1}` });
+    onExample?.();
+  };
+
   const Icon = q.icon;
   return (
     <section aria-labelledby="quiz-title" className="overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-warm">
@@ -106,6 +117,12 @@ export default function QuickQuestions({ onDone }: { onDone: () => void }) {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/10 text-terracotta"><Icon size={22} /></span>
         <h2 id="quiz-title" className="mt-4 text-2xl font-bold leading-tight text-charcoal sm:text-3xl">{q.title}</h2>
         <p className="mt-1.5 text-sm text-charcoal/55">{q.helper}</p>
+        {step === 0 && onExample && (
+          <button type="button" onClick={example}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3.5 py-2 text-sm font-bold text-charcoal/80 transition-colors hover:bg-terracotta/10 hover:text-charcoal">
+            Just want a look? See one renovated <ArrowRight size={15} className="text-terracotta" />
+          </button>
+        )}
 
         <div className="mt-5 flex flex-col gap-2.5" role="radiogroup" aria-labelledby="quiz-title">
           {q.options.map((opt) => {

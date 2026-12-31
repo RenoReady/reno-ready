@@ -59,7 +59,7 @@ function AdHero({ room }: { room: RoomType }) {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
           {room === "bathroom"
-            ? "3 quick questions, one photo of your bathroom, and you'll see it renovated with a price range."
+            ? "One photo of your bathroom, and you'll see it renovated with a Brisbane price range."
             : "Snap a photo, pick a style, and see your own room done, with a cost estimate."}
         </p>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">

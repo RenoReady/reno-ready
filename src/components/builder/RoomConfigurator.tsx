@@ -1246,8 +1246,8 @@ async function readJson(res: Response): Promise<any> {
 
 export default function RoomConfigurator({ room, embedded = false }: RoomConfiguratorProps) {
   const [samplePhotoOpen, setSamplePhotoOpen] = useState(false);
-  // Bathroom: three quick questions before the photo (null until we've checked this browser)
-  const [quizOpen, setQuizOpen] = useState<boolean | null>(null);
+  // Bathroom: three quick questions, asked while their first own-photo preview renders
+  const [quizOpen, setQuizOpen] = useState(false);
   const router  = useRouter();
   // Top of the tool — each step change scrolls back here
   const topRef = useRef<HTMLDivElement>(null);
@@ -1478,7 +1478,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [moreOptions, setMoreOptions] = useState(false);
   const bathMore = roomType !== "bathroom" || moreOptions || sampleCustom;
   const showScope = shownEffort === "detailed" && bathMore;
-  // Bathroom: ask the quick questions once per browser (answered or skipped), before the photo
+  // Bathroom: ask the quick questions once per browser (answered or skipped), while the preview renders.
+  // They used to come before the photo, but Facebook visitors left at question 1 (photos added fell
+  // from 32% to 2%, 29-31 Dec), so now they fill the 20-30 second wait instead.
   useEffect(() => { setQuizOpen(roomType === "bathroom" && !quizDone()); }, [roomType]);
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
   const askToSave = useCallback(async (toDashboard = false) => {
@@ -2445,17 +2447,11 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         {stage === "upload" && (
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
-            {quizOpen && !entry && !handoffToken ? (
-              <QuickQuestions onDone={() => { setQuizOpen(false); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} onExample={() => { setQuizOpen(false); void handleSample("s3"); }} />
-            ) : quizOpen === null && roomType === "bathroom" && !entry && !handoffToken ? (
-              <div className="h-[420px] animate-pulse rounded-3xl bg-white/60" aria-hidden />
-            ) : (
-            <StepCard step={1} {...(roomType === "bathroom" && { title: "Now, snap your bathroom", helper: "Your actual room, renovated in about 30 seconds, with a Brisbane price range." })}>
+            <StepCard step={1} {...(roomType === "bathroom" && { title: "Start with a photo", helper: "Your actual room, renovated in about 30 seconds, with a Brisbane price range." })}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
                 : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
             </StepCard>
-            )}
           </div>
         )}
 
@@ -3241,6 +3237,10 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                     I&apos;m happy with the look
                   </button>
                 </div>
+              )}
+              {/* Bathroom: the quick questions fill the wait for their first real preview (not the instant samples) */}
+              {quizOpen && isGenerating && !exampleLoading && (
+                <QuickQuestions rendering onDone={() => setQuizOpen(false)} />
               )}
               <ArchitectViewport
                 onGenerate={handleGenerate}

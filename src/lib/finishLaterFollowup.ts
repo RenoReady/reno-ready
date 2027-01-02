@@ -47,7 +47,7 @@ export function followupEmail(room: string, leadId: number | string) {
         <li>Pick a style</li>
         <li>See it renovated in about 30 seconds, with an itemised cost estimate</li>
       </ol>
-      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Your first preview is free, with no sign-up.</p>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Your first preview is free, with a free account and no credit card.</p>
       <a href="${link}" style="display:inline-block;background:#D27D5E;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Design my ${room}</a>
       <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#6B7480;">This is the only follow-up we&#39;ll send. Questions? Just reply to this email.</p>
     </div>
@@ -59,7 +59,7 @@ export function followupEmail(room: string, leadId: number | string) {
     </div>
   </div>
 </body></html>`;
-  const text = `A couple of days ago you asked for a link to design your ${room} later. It's still here whenever you're ready:\n\n1. Snap a photo of your ${room} (any photo works, mess doesn't matter)\n2. Pick a style\n3. See it renovated in about 30 seconds, with an itemised cost estimate\n\nYour first preview is free, with no sign-up.\n\nDesign my ${room}: ${link}\n\nThis is the only follow-up we'll send. Questions? Just reply to this email.\n\nUnsubscribe: ${unsub}`;
+  const text = `A couple of days ago you asked for a link to design your ${room} later. It's still here whenever you're ready:\n\n1. Snap a photo of your ${room} (any photo works, mess doesn't matter)\n2. Pick a style\n3. See it renovated in about 30 seconds, with an itemised cost estimate\n\nYour first preview is free, with a free account and no credit card.\n\nDesign my ${room}: ${link}\n\nThis is the only follow-up we'll send. Questions? Just reply to this email.\n\nUnsubscribe: ${unsub}`;
   return { subject, html, text, unsub };
 }
 

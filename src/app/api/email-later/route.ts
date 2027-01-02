@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       <p style="margin:0;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#D27D5E;">Reno Ready</p>
       <h1 style="margin:8px 0 12px;font-size:22px;line-height:1.3;">See your ${room} transformed</h1>
       <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#3E4A57;">Here&#39;s your link back to Reno Ready. When you&#39;re near your ${room}, open it on your phone, snap a photo (or pick one from your camera roll), and you&#39;ll see it redesigned in seconds, with an itemised cost estimate.</p>
-      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Any photo works, and mess doesn&#39;t matter. Your first preview is free, with no sign-up.</p>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3E4A57;">Any photo works, and mess doesn&#39;t matter. Your first preview is free, with a free account and no credit card.</p>
       <a href="${link}" style="display:inline-block;background:#D27D5E;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Design my ${room}</a>
       <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#6B7480;">Questions? Just reply to this email.</p>
     </div>
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     </div>
   </div>
 </body></html>`;
-    const text = `Here's your link back to Reno Ready. When you're near your ${room}, open it on your phone, snap a photo (or pick one from your camera roll), and you'll see it redesigned in seconds, with an itemised cost estimate.\n\nAny photo works, and mess doesn't matter. Your first preview is free, with no sign-up.\n\nDesign my ${room}: ${link}\n\nYou're getting this because you asked Reno Ready for a link to finish later. We may follow up once or twice about it. Reply "unsubscribe" and we won't email you again.`;
+    const text = `Here's your link back to Reno Ready. When you're near your ${room}, open it on your phone, snap a photo (or pick one from your camera roll), and you'll see it redesigned in seconds, with an itemised cost estimate.\n\nAny photo works, and mess doesn't matter. Your first preview is free, with a free account and no credit card.\n\nDesign my ${room}: ${link}\n\nYou're getting this because you asked Reno Ready for a link to finish later. We may follow up once or twice about it. Reply "unsubscribe" and we won't email you again.`;
 
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: sender, to: email, replyTo: CONTACT_EMAIL, subject, html, text });
     if (error) throw new Error(error.message);

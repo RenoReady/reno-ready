@@ -54,18 +54,29 @@ function AdHero({ room }: { room: RoomType }) {
   return (
     <section className="px-4 pb-1 pt-5 sm:px-6 sm:pt-8">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-balance text-[1.7rem] font-bold leading-tight text-charcoal sm:text-4xl">
-          See your {room} renovated <span className="text-terracotta">in 30 seconds</span>
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
-          {room === "bathroom"
-            ? "One photo of your bathroom, and you'll see it renovated with a Brisbane price range."
-            : "Snap a photo, pick a style, and see your own room done, with a cost estimate."}
-        </p>
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">
-          <CheckCircle2 size={13} className="flex-shrink-0 text-terracotta" />
-          First preview free · no sign-up · no credit card
-        </p>
+        {room === "bathroom" ? (<>
+          <h1 className="text-balance text-[1.75rem] font-bold leading-tight text-charcoal sm:text-4xl">
+            Design your dream bathroom reno <span className="text-terracotta">today</span>
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
+            Upload your bathroom to see it renovated, with a Brisbane estimate.
+          </p>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">
+            <CheckCircle2 size={13} className="flex-shrink-0 text-terracotta" />
+            Free test run · no sign-up · no credit card
+          </p>
+        </>) : (<>
+          <h1 className="text-balance text-[1.7rem] font-bold leading-tight text-charcoal sm:text-4xl">
+            See your {room} renovated <span className="text-terracotta">in 30 seconds</span>
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-charcoal/60 sm:text-base">
+            Snap a photo, pick a style, and see your own room done, with a cost estimate.
+          </p>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-charcoal/50">
+            <CheckCircle2 size={13} className="flex-shrink-0 text-terracotta" />
+            First preview free · no sign-up · no credit card
+          </p>
+        </>)}
       </div>
     </section>
   );

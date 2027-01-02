@@ -15,7 +15,7 @@
 import { pageErrors } from "@/lib/adminData";
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL, isOwnEmail } from "@/lib/config";
+import { ADMIN_EMAIL, CONTACT_EMAIL, OWN_EMAIL_MARK, isOwnEmail } from "@/lib/config";
 import { FUNNEL_STEPS, STEP_LABEL, fetchEvents, groupPeople, stopReasons, type FunnelEvent, type FunnelStep, type Person } from "@/lib/funnel";
 import { moneySnapshot, type MoneySnapshot } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
@@ -88,7 +88,7 @@ const leadLabel = (l: HealthSummary["emailLeads"][number]) =>
 /** "Email it to me" leads since a time; [] if the table isn't there yet */
 async function recentEmailLeads(since: string): Promise<HealthSummary["emailLeads"]> {
   const svc = createSupabaseServiceRoleClient();
-  const read = (cols: string) => svc.from("email_leads").select(cols).gte("created_at", since).order("created_at", { ascending: false }).limit(20);
+  const read = (cols: string) => svc.from("email_leads").select(cols).gte("created_at", since).not("email", "ilike", `%${OWN_EMAIL_MARK}%`).order("created_at", { ascending: false }).limit(20);
   let { data, error } = await read("email, room, estimate, source");
   if (error) ({ data, error } = await read("email, room, estimate"));   // before the "source" column migration
   return error ? [] : (data ?? []) as unknown as HealthSummary["emailLeads"];

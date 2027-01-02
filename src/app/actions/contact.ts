@@ -14,7 +14,7 @@
  */
 
 import { Resend } from "resend";
-import { LEAD_NOTIFICATION_DESTINATION, RESEND_FROM } from "@/lib/config";
+import { LEAD_NOTIFICATION_DESTINATION, RESEND_FROM, isOwnEmail } from "@/lib/config";
 import type { ProReportInput } from "@/lib/generateProReportPDF";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveLead, markLeadEmailed } from "@/lib/leadStore";
@@ -344,8 +344,9 @@ async function keepLead(payload: ConnectSubmission, pdf: Buffer | null): Promise
   const d = payload.design;
   const clip = (v: string | null | undefined, n: number) => v?.trim().slice(0, n) || null;
   const render = payload.reportInput?.generatedImageUrl;
-  // journey funnel: the last step
-  try {
+  // journey funnel: the last step. Braiden's own tests (any "braidenboone" email) are left out,
+  // since a signed-out test has no account for the reports to exclude it by.
+  if (!isOwnEmail(payload.email)) try {
     const [h, c] = await Promise.all([headers(), cookies()]);
     await logEvent({ headers: h, cookies: c }, { step: "brief", userId, room: /kitchen/i.test(d.room ?? "") ? "kitchen" : /bed/i.test(d.room ?? "") ? "bedroom" : "bathroom" });
   } catch { /* never block the brief */ }

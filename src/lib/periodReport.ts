@@ -12,7 +12,7 @@
  */
 import { Resend } from "resend";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
-import { ADMIN_EMAIL, CONTACT_EMAIL, isOwnEmail } from "@/lib/config";
+import { ADMIN_EMAIL, CONTACT_EMAIL, OWN_EMAIL_MARK, isOwnEmail } from "@/lib/config";
 import { fetchEvents, groupPeople, stopReasons, type FunnelEvent, type Person } from "@/lib/funnel";
 import { moneySnapshot, periodRevenue } from "@/lib/stripeRevenue";
 import { formatAUD } from "@/lib/utils";
@@ -81,7 +81,8 @@ async function statsFor(events: FunnelEvent[], users: { id: string; created_at: 
   const [revenue, leads] = await Promise.all([
     periodRevenue(ADMIN_EMAIL, from, to),
     createSupabaseServiceRoleClient().from("email_leads").select("id", { count: "exact", head: true })
-      .gte("created_at", new Date(from).toISOString()).lt("created_at", new Date(to).toISOString()),
+      .gte("created_at", new Date(from).toISOString()).lt("created_at", new Date(to).toISOString())
+      .not("email", "ilike", `%${OWN_EMAIL_MARK}%`),   // Braiden's own test addresses
   ]);
   return {
     visitors: people.length,

@@ -40,12 +40,18 @@ Optional extra: **The Ute**, Gaz's white ute, which reacts like a dog (headlight
 
 ## End card (same on every episode)
 
-Two lines, 3 seconds, Reno Ready colours (charcoal background, terracotta accent):
+4 seconds, white background so the full logo shows (Braiden, Jan 2027). Speaks to both audiences:
 
-> **Homeowners who've already seen their design and a price range.**
-> Reno Ready · free for renovators while we start · one renovator per area · renoready.com.au/for-builders
+> **See the reno before it's built.**
+> HOMEOWNERS: See your bathroom renovated and what it'll cost. Free test run.
+> RENOVATORS: Clients who've already seen their design. Free while we start.
+> [renoready.com.au]
 
 Keep to what's true: no lead numbers, no "guaranteed jobs", no made-up stats.
+
+## Hook (first 2–3 seconds)
+
+Open on the most absurd moment of the episode with one line of text that names the pain, then a quick rewind to the start. Episode 1: old Gaz croaking "Any… thoughts?" under *When the client says "let me think about it"*.
 
 ---
 

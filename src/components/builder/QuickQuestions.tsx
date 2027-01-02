@@ -1,19 +1,19 @@
 "use client";
 
 /**
- * Bathroom: three quick questions, asked while their first own-photo preview renders.
+ * Bathroom: three quick questions, asked right after they add their own photo.
  *
  *   1. What's the plan?        2. When are you hoping to start?        3. Rough budget?
  *
  * They used to come before the photo, but most Facebook visitors left at question 1,
- * so now they fill the 20-30 second wait (RoomConfigurator, Step 3). Each answer is reported the moment it's
+ * so now they come right after their own photo is added (RoomConfigurator). Each answer is reported the moment it's
  * tapped (track "quiz", e.g. "plan: Renovating soon"), so Braiden sees the answers
  * in Admin even if they never finish. The answers are also kept in this browser
  * (quizAnswers) and sent with their previews, so each preview shows who it was for.
  */
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Hammer, CalendarClock, Wallet } from "lucide-react";
+import { ArrowLeft, Check, Hammer, CalendarClock, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/track";
 
@@ -50,7 +50,7 @@ const QUESTIONS = [
   },
 ];
 
-export default function QuickQuestions({ onDone }: { onDone: () => void; rendering?: boolean }) {
+export default function QuickQuestions({ onDone }: { onDone: () => void }) {
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export default function QuickQuestions({ onDone }: { onDone: () => void; renderi
   return (
     <section aria-labelledby="quiz-title" className="overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-warm">
       <p className="flex items-center gap-2 px-5 pt-4 text-xs font-bold uppercase tracking-[0.12em] text-terracotta sm:px-7">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-terracotta" /> While we style your bathroom
+        <Check size={14} strokeWidth={3} /> Photo added · 3 quick questions
       </p>
       {/* Progress: 3 questions */}
       <div className="flex items-center gap-3 px-5 pt-2 sm:px-7">
@@ -132,7 +132,7 @@ export default function QuickQuestions({ onDone }: { onDone: () => void; renderi
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-3 text-xs text-charcoal/45">
-          <span>Your preview shows up as soon as it&apos;s ready.</span>
+          <span>Then design it and see your estimate.</span>
           <button type="button" onClick={skip} className="flex-shrink-0 font-semibold underline underline-offset-2 hover:text-charcoal">Skip</button>
         </div>
       </div>

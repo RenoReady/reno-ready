@@ -1279,6 +1279,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   // "Show your partner" (free once signed in)
   const [partnerShare, setPartnerShare] = useState(false);
   const [authForPartner, setAuthForPartner] = useState(false);
+  const [authForGate, setAuthForGate] = useState(false);
+  const gatedRef = useRef(false);
 
   // The query string we arrived with. The effect below tidies the address bar,
   // so later effects read this instead of window.location.
@@ -1478,9 +1480,9 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const [moreOptions, setMoreOptions] = useState(false);
   const bathMore = roomType !== "bathroom" || moreOptions || sampleCustom;
   const showScope = shownEffort === "detailed" && bathMore;
-  // Bathroom: ask the quick questions once per browser (answered or skipped), while the preview renders.
-  // They used to come before the photo, but Facebook visitors left at question 1 (photos added fell
-  // from 32% to 2%, 29-31 Dec), so now they fill the 20-30 second wait instead.
+  // Bathroom: ask the quick questions once per browser (answered or skipped), right after they add
+  // their own photo (not on the tester samples). Before any photo, Facebook visitors left at
+  // question 1 (photos added fell from 32% to 2%, 29-31 Dec); once they've uploaded, they're in.
   useEffect(() => { setQuizOpen(roomType === "bathroom" && !quizDone()); }, [roomType]);
   /** Signed out with a preview: save it on this device, then sign in and come back to it */
   const askToSave = useCallback(async (toDashboard = false) => {
@@ -1522,6 +1524,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   useEffect(() => {
     if (!gotPreview || userStatus.loading || hasProAccess(userStatus)) return;
     if (showAuthModal || paywall || showBriefModal || partnerShare || builderShare || shareOpen) return;
+    if (gatedRef.current) return;   // their preview is still behind the sign-in
     try { if (sessionStorage.getItem("rr_pass_offer")) return; } catch { /* storage blocked: offer anyway */ }
     const t = setTimeout(() => {
       try { sessionStorage.setItem("rr_pass_offer", "1"); } catch { /* ignore */ }
@@ -2337,6 +2340,24 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
   const shownEstimate = hasPreview && liveEstimate !== formatAUD(0) ? liveEstimate : null;
   useDraftAutosave(!resumeOffer, !!userStatus.userId, () => ({ estimate: shownEstimate }));
 
+  // Signed out, their own preview is ready: it stays blurred until they sign in (free), so it's
+  // saved to a dashboard with their estimate and plan. Emailing it to themselves also unlocks it.
+  const [gateOpened, setGateOpened] = useState(false);
+  const [emailedInstead, setEmailedInstead] = useState(false);
+  const gated = roomType === "bathroom" && hasPreview && !exampleShown && !isGenerating && viewportState === "ready"
+    && !userStatus.loading && !userStatus.userId && !emailedInstead;
+  const openGate = useCallback(() => {
+    track("signin_shown", { room: roomType, detail: "to see their preview" });
+    setAuthForGate(true);
+    void askToSave(false);
+  }, [askToSave, roomType]);
+  useEffect(() => {
+    if (!gated || gateOpened) return;
+    const t = setTimeout(() => { setGateOpened(true); openGate(); }, 900);   // a beat to see the blurred result first
+    return () => clearTimeout(t);
+  }, [gated, gateOpened, openGate]);
+  useEffect(() => { gatedRef.current = gated; }, [gated]);
+
   // Free tier (once we know): watermark on, Pro Reports locked
   const proLocked    = !userStatus.loading && !hasProAccess(userStatus);
   const rendersLeft  = remaining(userStatus, "render", localGenerationBump);
@@ -2447,16 +2468,27 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
         {stage === "upload" && (
           <div className="mx-auto w-full max-w-2xl">
             {entry && <SampleEntryNote entry={entry} onKeepSample={() => { if (entry.sampleId) void handleSample(entry.sampleId); }} />}
-            <StepCard step={1} {...(roomType === "bathroom" && { title: "Start with a photo", helper: "Your actual room, renovated in about 30 seconds, with a Brisbane price range." })}>
+            {roomType === "bathroom" && !handoffToken ? (
+              // Bathroom: straight to the upload and the tester, so both fit the first phone screen
+              <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />
+            ) : (
+            <StepCard step={1}>
               {handoffToken
                 ? <PhotoSend token={handoffToken} room={roomType} onDesignHere={designOnThisPhone} />
                 : <PhotoStart room={roomType} onFile={handleFile} onSample={handleSample} sampleIsExample onPhoneHandoff={receiveFromPhone} busy={photoBusy} error={photoError} />}
             </StepCard>
+            )}
           </div>
         )}
 
         {/* ══ STEP 2 · CHOOSE STYLE (on their photo) ════════════════ */}
-        {stage === "design" && (
+        {/* Bathroom, their own photo just added: the 3 quick questions first (once per browser) */}
+        {stage === "design" && quizOpen && !usingSample && (
+          <div className="mx-auto w-full max-w-2xl">
+            <QuickQuestions onDone={() => { setQuizOpen(false); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+          </div>
+        )}
+        {stage === "design" && !(quizOpen && !usingSample) && (
           <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-5 sm:gap-6 items-start pb-28 lg:pb-0">
             {/* Their room — on top on phones, pinned beside the options on desktop */}
             <aside className="lg:order-2 flex flex-col gap-4 min-w-0 lg:sticky lg:top-28">
@@ -2472,7 +2504,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-charcoal/70 text-white"><Maximize2 size={10} /></span>
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-bold text-charcoal">Sample {roomName.toLowerCase()}</span>
+                      <span className="block text-sm font-bold text-charcoal"><span className="mr-1.5 rounded bg-terracotta px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Tester</span>Sample {roomName.toLowerCase()}</span>
                       <span className="block text-xs text-charcoal/50">Tap to view</span>
                     </span>
                   </button>
@@ -3161,8 +3193,8 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
             {/* Phones: the generate button is always one thumb away */}
             <div className="lg:hidden fixed inset-x-0 bottom-0 z-[60] border-t border-sand-200 bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(44,62,80,0.10)]">
               <div className="flex items-center justify-between gap-3 pb-2 text-xs">
-                {hasPreview
-                  ? <span className="font-semibold text-charcoal/55">Estimate <span className="font-bold text-charcoal tabular-nums">{liveEstimate}</span></span>
+                {hasPreview || (roomType === "bathroom" && !usingSample && liveEstimate !== formatAUD(0))
+                  ? <span className="font-semibold text-charcoal/55">{hasPreview ? "Estimate" : "Your estimate"} <span className="font-bold text-charcoal tabular-nums">{liveEstimate}</span></span>
                   : <span className="font-semibold text-charcoal/55">{sampleIsExample ? "Ready in a few seconds · free" : "Takes 20–30 seconds"}</span>}
                 {freeLeftLabel && <span className="font-semibold text-charcoal/45">{freeLeftLabel}</span>}
               </div>
@@ -3178,7 +3210,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               {/* A sample's result, kept to three things: this line, the result, and (below it) one main next step plus other looks */}
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
                 <p className="text-center text-sm text-charcoal/70">
-                  <span className="font-bold text-charcoal">✨ That&apos;s a quick example.</span> Yours uses your own {roomName.toLowerCase()}, your tiles and a real price.
+                  <span className="mr-1.5 rounded bg-terracotta px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white">Tester</span><span className="font-bold text-charcoal">That&apos;s a sample bathroom.</span> Yours is next, with your real estimate.
                 </p>
               )}
               {/* The sample's ready-made result: send them to their own photo */}
@@ -3204,7 +3236,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 </div>
               )}
               {/* Made while signed out: invite them to keep it */}
-              {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !userStatus.loading && !userStatus.userId && (
+              {!exampleShown && hasPreview && viewportState === "ready" && !isGenerating && !userStatus.loading && !userStatus.userId && !gated && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta/5 p-3 pl-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm font-semibold text-charcoal">
@@ -3222,7 +3254,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 </div>
               )}
               {/* Happy already? Take them straight to the last step */}
-              {!usingSample && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && (
+              {!usingSample && hasPreview && viewportState === "ready" && !isGenerating && !refinementMode && !gated && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 pl-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-emerald-900">
                     <span className="font-bold">Here&apos;s your new {roomName.toLowerCase()}! 🎉</span>{" "}
@@ -3238,9 +3270,19 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                   </button>
                 </div>
               )}
-              {/* Bathroom: the quick questions fill the wait for their first real preview (not the instant samples) */}
-              {quizOpen && isGenerating && !exampleLoading && (
-                <QuickQuestions rendering onDone={() => setQuizOpen(false)} />
+              <div className="relative">
+              {gated && (
+                <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden rounded-2xl bg-white/25 p-4 backdrop-blur-2xl">
+                  <div className="quiz-in flex max-w-sm flex-col items-center gap-3 rounded-3xl bg-white/95 px-6 py-6 text-center shadow-warm-lg">
+                    <span className="text-3xl" aria-hidden>🎉</span>
+                    <p className="text-xl font-bold leading-tight text-charcoal">Your new {roomName.toLowerCase()} is ready</p>
+                    <p className="text-sm text-charcoal/65">Sign in free to see it. It&apos;s saved to your dashboard with your estimate and plan. No credit card.</p>
+                    <button type="button" onClick={openGate}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta px-5 py-4 text-base font-bold text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
+                      <Lock size={17} /> See my {roomName.toLowerCase()}
+                    </button>
+                  </div>
+                </div>
               )}
               <ArchitectViewport
                 onGenerate={handleGenerate}
@@ -3265,6 +3307,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                 historyIdx={historyIdx}
                 onNavigateHistory={navigateHistory}
               />
+              </div>
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
                 <div className="flex flex-col gap-5">
                   {/* Ballpark from the site's Brisbane cost guide (full strip-out, medium bathroom, src/app/costs/guides.ts),
@@ -3279,33 +3322,17 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
                       Upload yours for an itemised estimate for your bathroom.
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button type="button" onClick={() => void chooseNext("save")}
-                      className="flex items-center justify-center gap-2 rounded-2xl bg-terracotta px-3 py-4 text-sm font-bold text-white shadow-warm-lg transition-colors hover:bg-terracotta-600">
-                      <Heart size={16} /> Save my design
-                    </button>
-                    <button type="button" onClick={() => void chooseNext("upload", "detailed")}
-                      className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-3 py-4 text-sm font-bold text-white shadow-[0_8px_20px_rgba(5,150,105,0.3)] transition-colors hover:bg-emerald-700">
-                      <Camera size={16} /> Now upload my {roomName.toLowerCase()}
-                    </button>
-                  </div>
+                  {/* The tester is done: one big, unmissable next step */}
+                  <button type="button" onClick={() => void chooseNext("upload", "detailed")}
+                    className="group flex flex-col items-center gap-1 rounded-3xl bg-terracotta px-5 py-5 text-center text-white shadow-warm-lg transition-all hover:bg-terracotta-600 active:scale-[0.99]">
+                    <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.16em] text-white/85"><Check size={14} strokeWidth={3} /> Tester done</span>
+                    <span className="flex items-center gap-2 text-lg font-bold leading-snug sm:text-xl"><Camera size={20} /> Now see what YOUR bathroom reno looks like</span>
+                  </button>
                   {/* Most ad visitors aren't near their bathroom: let them do theirs later */}
-                  {!userStatus.userId && <FinishLater room={roomType} label="Not at home? Email me a link to do mine later" />}
-                  <button type="button" onClick={() => {
-                      // design this sample for real with their own tiles (signed out, it uses their free preview)
-                      track("sample_next", { room: roomType, detail: "own tiles on sample" });
-                      setSampleCustom(true); setExampleShown(false); setNextOpen(false); setNextReady(false);
-                      genHistoryRef.current = []; historyIdxRef.current = -1; setGenHistory([]); setHistoryIdx(-1);
-                      useBuilderStore.getState().setGeneratedImageUrl(null); setViewportState("idle");
-                      chooseEffort("detailed"); goTo("design");
-                    }}
-                    className="group flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-4 text-left text-white shadow-warm-lg transition-colors hover:bg-charcoal/90">
-                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 text-terracotta"><SlidersHorizontal size={20} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold">Make the next one fully customisable</span>
-                      <span className="block text-xs text-white/65">Pick every tile and fitting on this bathroom, with an estimated cost{!userStatus.userId ? " · uses your free preview" : ""}</span>
-                    </span>
-                    <ArrowRight size={18} className="flex-shrink-0 text-terracotta transition-transform group-hover:translate-x-0.5" />
+                  {!userStatus.userId && <FinishLater room={roomType} label="Not at home? Email me the link to do mine later" />}
+                  <button type="button" onClick={() => void chooseNext("save")}
+                    className="-mt-2 self-center text-sm font-semibold text-charcoal/55 underline underline-offset-2 hover:text-charcoal">
+                    Save this tester design
                   </button>
                   {/* Other looks on the same sample: one tap, about a second */}
                   <div className="rounded-2xl border border-sand-200 bg-white/70 p-3">
@@ -3725,7 +3752,7 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
       )}
 
       {/* phones, after their first preview: "Save Reno Ready to your home screen" (once per 30 days) */}
-      <AddToHomeScreenPrompt ready={gotPreview && !isGenerating && !showAuthModal && !paywall && !showBriefModal && !passOffer
+      <AddToHomeScreenPrompt ready={gotPreview && !gated && !isGenerating && !showAuthModal && !paywall && !showBriefModal && !passOffer
         && (offerDone || userStatus.loading || hasProAccess(userStatus))} />
 
       {showAuthModal && (
@@ -3733,19 +3760,22 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
           {...(authForDraft && { title: "Sign in to open your design", message: <>Your saved design is waiting in your account. Sign in with the same account (or the same email address) to pick up where you left off.</> })}
           {...(authForSampleSave && { title: "Save your design", message: <>Sign in to <strong>save this design</strong> to your dashboard. Next, design your own bathroom to get a cost estimate you can send to builders. Free, no credit card.</> })}
           {...(authForPartner && { title: "Show your partner", message: <>Sign in to <strong>save this design</strong> and get a private link to send your partner. They can say what they think without an account. Free, no credit card.</> })}
-          {...(authForSave && !authForPartner && { title: "Save your design", message: <>Sign in to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
+          {...(authForGate && { title: `See your new ${roomName.toLowerCase()}`, message: <>It&apos;s ready. Sign in free to <strong>see it</strong> and keep it in your dashboard with your <strong>estimate and plan</strong>. No credit card.</> })}
+          {...(authForSave && !authForPartner && !authForGate && { title: "Save your design", message: <>Sign in to <strong>keep this design</strong>, make your <strong>free edit</strong> and come back to it on any device. Free, no credit card.</> })}
           returnTo={authForSampleSave || authToDashboard ? "/account" : undefined}
           // Their own signed-out preview: if they won't sign in, they can still keep it by email (and we get the lead)
           fallback={!exampleShown && hasPreview && !userStatus.userId && !authForDraft && !authForSampleSave
-            ? <EmailDesign estimate={shownEstimate} label="Not now? Email me this design instead" onSent={() => track("signin_shown", { detail: "emailed design instead" })} />
+            ? <EmailDesign estimate={shownEstimate} label={authForGate ? "Rather not sign in? Email me my design and estimate" : "Not now? Email me this design instead"}
+                onSent={() => { track("signin_shown", { detail: "emailed design instead" }); if (authForGate) { setEmailedInstead(true); setAuthForGate(false); setShowAuthModal(false); } }} />
             : undefined}
           onSuccess={() => {
             setShowAuthModal(false);
+            if (authForGate) { setAuthForGate(false); bustUserStatusCache(); setStatusRefreshKey((k) => k + 1); }
             if (authForSampleSave || authToDashboard) { setAuthForSampleSave(false); setAuthToDashboard(false); router.push("/account"); return; }
             if (authForPartner) { setAuthForPartner(false); clearPartnerAfterAuth(); setPartnerShare(true); }
             if (authForSave) setAuthForSave(false); else if (!authForDraft) executeGenerate();
           }}
-          onClose={() => { setShowAuthModal(false); setAuthForDraft(false); setAuthForPartner(false); clearPartnerAfterAuth(); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } setAuthToDashboard(false); if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
+          onClose={() => { setShowAuthModal(false); setAuthForGate(false); setAuthForDraft(false); setAuthForPartner(false); clearPartnerAfterAuth(); if (authForSampleSave) { setAuthForSampleSave(false); takeSampleNext(); setNextReady(true); } setAuthToDashboard(false); if (authForSave) { setAuthForSave(false); takeResumePreviewAfterAuth(); } }}
         />
       )}
 

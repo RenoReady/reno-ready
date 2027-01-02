@@ -3310,16 +3310,12 @@ export default function RoomConfigurator({ room, embedded = false }: RoomConfigu
               </div>
               {exampleShown && sampleId && viewportState === "ready" && !isGenerating && (
                 <div className="flex flex-col gap-5">
-                  {/* Ballpark from the site's Brisbane cost guide (full strip-out, medium bathroom, src/app/costs/guides.ts),
-                      plus the luxury style's premium, so it matches what the estimate adds */}
+                  {/* No price on a sample (Braiden, 2 Jan): the estimate is the reward for uploading their own */}
                   <div className="flex items-start gap-3 rounded-2xl border border-sand-200 bg-white/70 px-4 py-3">
                     <Calculator size={18} className="mt-0.5 flex-shrink-0 text-terracotta" />
                     <p className="text-sm leading-relaxed text-charcoal/70">
-                      A full renovation like this in Brisbane usually costs{" "}
-                      <span className="font-bold text-charcoal tabular-nums">
-                        {designStyle === "luxurious-traditional" ? "$22,000–$32,000" : "$18,000–$28,000"}
-                      </span>.{" "}
-                      Upload yours for an itemised estimate for your bathroom.
+                      <span className="font-bold text-charcoal">No estimated cost for this one: it&apos;s a sample only.</span>{" "}
+                      Upload YOUR bathroom to see your estimated cost.
                     </p>
                   </div>
                   {/* The tester is done: one big, unmissable next step */}
